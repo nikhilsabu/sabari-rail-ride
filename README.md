@@ -24,16 +24,14 @@ Then open the address shown (for Python, http://localhost:8000). An internet con
 
 | Control | What it does |
 | --- | --- |
-| Stop / Start | Brakes the train to a halt, or pulls away (Space) |
-| Speed | 20 to 160 km/h |
-| Camera | Film mode, or one of seven shots |
-| Light | Night, morning, midday, monsoon, dusk |
+| Camera | Film mode, seven outside shots, coach aisle and window seat |
+| Light | Night, morning, midday, overcast, dusk |
 | Weather | Heavy rain, after rain, dry |
-| Station | Jumps to any of the 14 stations; the route map is clickable too |
+| Quality | Auto, Light, Balanced, High or 4K. Auto checks the graphics chip, starts quickly, then sharpens step by step up to 4K while the computer keeps up |
+| Route line | Click any of the 14 stations to go there |
 | Drag, scroll, pinch | Look around and zoom |
-| Quality | Auto, Light, Balanced or High. Auto checks the graphics chip, and the ride lowers its own resolution and effects if it runs slowly. Changing it reloads the page and keeps the train's place |
 
-Camera keys: `0` film mode, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` front three-quarter, `6` trackside, `7` aerial.
+Camera keys: `0` film, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` three-quarter, `6` trackside, `7` aerial, `8` coach aisle, `9` window seat. The controls fade after a few quiet seconds and return with any movement.
 
 Dry weather at midday is the lightest combination for slower machines.
 
@@ -45,6 +43,8 @@ Dry weather at midday is the lightest combination for slower machines.
 | `js/main.js` | Start-up, lighting presets, controls and frame loop |
 | `js/quality.js` | The three quality levels and what each one trades for speed |
 | `js/cull.js` | Draws only the plants, poles and masts the camera can use |
+| `js/ui.js` | Control strip and straight route line |
+| `js/inside.js` | Coach interior, loaded after the ride has started |
 | `js/route.js` | Station coordinates, track spline, banking, land height and rivers |
 | `js/world.js` | Terrain tiles, track, bridges, overhead line and stations |
 | `js/belt.js` | Instanced trackside plants (700 trees, 1,500 bushes, 5,000 grass tufts), signals and poles |

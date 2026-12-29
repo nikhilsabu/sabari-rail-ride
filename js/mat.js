@@ -51,15 +51,25 @@ roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.70),uNight*(1.-metalnes
 #endif
 }
 #include <lights_physical_fragment>
+#if WETM==3
+ material.specularF90*=.22;
+#endif
 #if WETM==2&&defined(USE_CLEARCOAT)
  material.clearcoat=mix(material.clearcoat,.72,uWet);material.clearcoatRoughness=mix(material.clearcoatRoughness,.055,uWet);clearcoatNormal=normalize(mix(clearcoatNormal,normal,uWet*.6));
 #endif`;
 const SPEC=`#include <lights_fragment_maps>
+// a leaf or a puddle rim must not flash like a mirror under the moon
+#if WETM==3
+ reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(1.2,.035,uNight)));
+#elif WETM==1
+ reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(mix(3.,.14,uNight)));
+#endif
 #if WETM==3&&defined(RE_IndirectSpecular)
  radiance*=mix(1.,.45,uWet);
 #endif
 #if defined(RE_IndirectSpecular)
 #if WETM==1
+ radiance=min(radiance,vec3(mix(8.,.12,uNight)));
  {vec4 rf=mirrorAt(vFogW,inverseTransformDirection(normal,viewMatrix),material.roughness);radiance=mix(radiance,rf.rgb,rf.a*gPl*uReflOn);}
 #elif WETM==2
  {vec4 rf=probeAt(inverseTransformDirection(reflect(-geometryViewDir,normal),viewMatrix),material.roughness);radiance=mix(radiance,rf.rgb,rf.a*uProbeOn);
