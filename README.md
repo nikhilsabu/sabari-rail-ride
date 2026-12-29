@@ -2,8 +2,6 @@
 
 A real-time 3D train ride along the planned Sabari Rail line in Kerala, from Angamaly to Erumeli, built with Three.js. No build step.
 
-![Four views of the ride: low front, trackside, trackside at night in rain, and aerial](docs/preview.jpg)
-
 > This is an imagined ride. The line passes the 14 planned station areas in order, but distances are compressed, and the scenery, stations and train are illustrative. It is not a survey map or an official project.
 
 ## Run it
