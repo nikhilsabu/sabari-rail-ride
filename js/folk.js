@@ -5,6 +5,7 @@ import * as R from './route.js';
 import {STATIONS,place,at,rng,clamp,mix,ss} from './route.js';
 import {U} from './mat.js';
 import {MARK} from './stops.js';
+import {layout} from './plans.js';
 import {OUTFITS,PROPS,ROW,COL,POSE,pose,solve,makeMaterial,shapes} from './body.js';
 const DZ=10.7,F=1.27,PH=.86,SEATS=80,PI=Math.PI;
 const SIZE=[50,50,30,17,33,36,20,38,17,25,22,15,28,0],PULL=[0,1.5,1.2,.7,1.5,1.6,.8,1.7,.7,1,1,.7,1.1,2.4];
@@ -12,13 +13,6 @@ const SKINS=['#9a6a48','#8a5a3c','#7a4a30','#6f4329','#a5734f','#5e3823','#93623
 const SHIRT=['#dfe6ee','#f0ece0','#9fb8cf','#c9b05a','#6d8f73','#b0503c','#44617f','#e6d2b4','#7c6a92','#d9dcd4','#38586a','#c98a5a'],TROUSER=['#2b3342','#33302b','#4a4238','#1f2530','#5a5348','#3c4a5c'],SILK=['#a3284a','#1f6f6a','#c4553a','#6a2f78','#2f5a3a','#c79a3a','#28508c','#d8c8a4','#8a2f3a','#b04a80'],GOLD=['#c79a3a','#d2a446','#b8862e'],BAGS=['#24466a','#7a2f2c','#33383c','#4a6a3a','#8a5a34','#5a3a6a','#a0522d'];
 const hex=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]},ang=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
-// ---- what a platform looks like to someone walking on it
-export function layout(t){const O=[],bench=[],box=(d,x,hd,hx)=>O.push([d,x,hd,hx]);let way,cams;
- if(t.town){for(let i=0;i<16;i++)box(-66+i*9.3333,-6.9,.82,.82);for(const d of[-70,-32,17,52])box(d,-5.7,.6,.28);for(const d of[-20,46])box(d,-9.6,2.15,1.35);for(const d of[-66,-61,-42,-37,24,28.5,60,69]){box(d,-9.95,1.2,.4);for(let k=0;k<4;k++)bench.push([d+.84-k*.56,-9.84,.46])}box(-52,-8.2,1.2,.6);box(33,-10.1,1.7,.5);for(const d of[-92,94])box(d,-6.2,.3,2.4);
-  way=[[-4.2,-5.4],[-4.2,-10.6],[-3.6,-12.4],[-3.55,-15.2]];cams=[[67.5,-4.95,2.4],[64.6,-4.9,2.2],[67.5,-7.2,1.0],[19,-4.55,1.3]]}
- else{for(let k=0;k<11;k++){box(-49+k*9.8,-6,.28,.28);if((3+9.8*k)%19<10){const d=-44.2+k*9.8;box(d,-7.5,1.05,.35);for(const e of[-.62,0,.62])bench.push([d+e,-7.36,.49])}}for(const d of[-88,-70,70,88])box(d,-4.9,.15,.15);for(let s=Math.ceil((t.s-96)/48)*48;s<t.s+96;s+=48)box(s-t.s,-2.95,.38,.38);for(const d of[-90,20])box(d,-5.9,.3,2.35);
-  way=[[-7.4,-4.4],[-7.4,-8.3],[-7,-10.6],[-7,-13.4]];cams=[[67.5,-4.95,2.4],[64.6,-4.9,2.2],[67.5,-7.2,1.0],[-29,-4.55,1.3]]}
- return{O,bench,way,cams}}
 const clearOf=(L,d,x,m)=>L.O.every(([a,b,h,w])=>Math.abs(d-a)>h+m||Math.abs(x-b)>w+m)&&L.cams.every(([a,b,r])=>Math.hypot(d-a,x-b)>r);
 
 export class Folk{

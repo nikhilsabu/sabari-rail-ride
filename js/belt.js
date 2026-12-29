@@ -43,6 +43,8 @@ export function buildBelt(scene,world,opt){
    i=clamp(Math.round(s/DS),2,N-3);
    let sd=1e9;for(const q of STATIONS)sd=Math.min(sd,Math.abs(q.s-s));const plat=side<0&&sd<112;
    const tw=side>0?R.townAt(s):0,fc=side<0?R.forecourtAt(s):0;d=P.d0+(fc>.05?(P.name==='trees'?46:52):plat?(P.name==='grass'?26:33):tw>.2?(P.name==='grass'?14:9):0)+Math.pow(r(),1.45)*P.sprd;
+   // trees and bushes between the platform and the road, clear of the building and the yard
+   if(plat&&P.name!=='grass'&&sd>48&&sd<104&&r()<.42)d=(P.name==='trees'?17.5:14)+r()*7;
    if(R.paddy(i*DS,side)>.3&&!plat&&d>15)d=P.name==='trees'?(r()<.16?14.6+r()*3:112+r()*48):P.name==='bushes'?(r()<.4?P.d0+r()*5:110+r()*30):P.d0+r()*11;
    x=X[i]-TZ[i]*d*side;z=Z[i]+TX[i]*d*side;land(x,z,R.nearAt(x,z),o);
    if(Math.abs(o.d)<P.d0-1.2||o.riv<4||o.road<1.5||world.nearHome(x,z,P.name==='trees'?8.5:6.5)){s=clamp(s+(r()-.5)*70,4,LEN-10);side=t>5?-side:side;continue}break}

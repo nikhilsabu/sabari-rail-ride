@@ -2,7 +2,7 @@
 // `th` is the way you face: 0 along the line, a quarter turn to the right looks at the train from the platform. It is the same in both.
 import {STATIONS,clamp,mix,ss} from './route.js';
 import {MARK} from './stops.js';
-import {layout} from './folk.js';
+import {layout} from './plans.js';
 const PH=.86,F=1.27,DZ=10.7,PI=Math.PI,EYE=1.60,$=i=>document.getElementById(i);
 const ang=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export class Walker{
@@ -15,10 +15,9 @@ export class Walker{
   // the doorway, and only while the doors are open
   if(x>-2.3)return open&&x<-1.2&&this.doorAt(d)!==null;
   if(x>(open?-2.3:-3.05))return false;                            // behind the yellow line unless the doors are open
-  if(t.town?(d<-101||d>101):(d<-93||d>93))return false;
-  const back=t.town?(d>-29.5&&d<23?-14.05:-10.95):(d>-11&&d<-2.6?-11.7:-8.3);if(x<back)return false;
-  if(t.town&&x<-11.1&&x>-11.95&&[...Array(13)].some((_,k)=>Math.abs(d-(22-k*4))<.42))return false;
-  return this.L().O.every(([a,b,h,w])=>Math.abs(d-a)>h+.26||Math.abs(x-b)>w+.26)}
+  const L=this.L();if(Math.abs(d)>L.end||t.s+d<8||x<L.back(d))return false;
+  if(x<-11.1&&x>-11.95&&L.vp.some(q=>Math.abs(d-q)<.42))return false;           // veranda posts
+  return L.O.every(([a,b,h,w])=>Math.abs(d-a)>h+.26||Math.abs(x-b)>w+.26)}
  doorAt(d){for(let c=1;c<7;c++)for(const e of[-1,1]){const q=MARK-this.train.cons[c].c-e*DZ;if(Math.abs(d-q)<.24)return[c,e,q]}return null}
  freeIn(x,z){const a=Math.abs(z),open=this.stops.doors>.8&&this.stops.standing;if(a>11.25)return false;if(x<-1.22)return open&&Math.abs(a-DZ)<.24;if(a>9.42)return x<1.22;return Math.abs(x)<(a>9.0?.17:.15)}
  // ---- entering and leaving the mode
@@ -42,7 +41,7 @@ export class Walker{
    return null}
   for(const [d,x,h]of this.L().bench)if(Math.hypot(d-this.d,x-this.x)<1.25&&!this.folk.sitting(this.i,d,x))return{t:'Sit on the bench',f:()=>{this.bench=[d,x,h];this.want=PI/2;this.turn=1}};
   return null}
- stand(){if(this.bench){const [d,x]=this.bench;this.bench=null;for(let k=0;k<30;k++){const a=x+.55+k*.05;if(this.freeOut(d,a)){this.d=d;this.x=a;return}}this.x=-4.6;return}const z=clamp(this.sz+.30,-8.7,8.7);this.leaveSeat();this.x=Math.sign(this.sx)*.12;this.z=z}
+ stand(){this.turn=0;if(this.bench){const [d,x]=this.bench;this.bench=null;for(let k=0;k<30;k++){const a=x+.55+k*.05;if(this.freeOut(d,a)){this.d=d;this.x=a;return}}this.x=-4.6;return}const z=clamp(this.sz+.30,-8.7,8.7);this.leaveSeat();this.x=Math.sign(this.sx)*.12;this.z=z}
  async next(n,e){if(this.busy)return;this.busy=1;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,420));this.enter(n);this.x=0;this.z=-e*10.6;$('fade').classList.remove('on');this.busy=0}
  use(){if(this.act&&!this.busy)this.act.f()}
  // ---- one step

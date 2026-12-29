@@ -61,8 +61,10 @@ Press **Sound off** at the top right, or `M`, to turn sound on. **Volume** has a
 | `js/route.js` | The true-scale line: position, levels, banking, bridges, tunnels, rivers and land height |
 | `js/world.js` | Land tiles, roads, buildings and water |
 | `js/way.js` | Track, overhead line, bridges, viaducts and tunnels |
-| `js/stations.js` | The shared station design, signals and name boards |
-| `js/town.js` | The full town station, used at Kalady |
+| `js/plans.js` | The 14 station plans: size, shelter, building, yard and local character |
+| `js/town.js` | Builds a station from its plan |
+| `js/marks.js` | Local things in the yards: jeeps, buses, timber, pineapples, lemongrass, rubber, places of worship |
+| `js/stations.js` | Brings stations in and out, signals and name boards |
 | `js/belt.js` | Instanced trackside plants |
 | `js/train.js` | Locomotive and coach models |
 | `js/motion.js` | Train physics: couplers, brakes and suspension |

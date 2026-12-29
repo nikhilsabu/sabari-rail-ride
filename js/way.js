@@ -25,7 +25,7 @@ export function buildWay(scene,maps,hooks){
   const q=merge([g,...ring]),p=q.attributes.position,u=q.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getX(i)/4,p.getY(i)/4);return q})();
  const depth=s=>{const i=clamp(Math.round(s/DS),2,N-3);return land(X[i]+TZ[i]*0,Z[i],nearAt(X[i],Z[i]),o)};
  const WP=(x,y,w)=>[[x-w,y],[x+w,y],[x+w,y+w*2],[x-w,y+w*2],[x-w,y]],sag=s=>{const u=((s%48)/48-.5)*2;return -1.0*(1-u*u)};
- const inTown=s=>R.STATIONS.some(t=>t.town&&s>t.s-112&&s<t.s+118);
+ const inTown=s=>R.STATIONS.some(t=>t.plan.two&&s>t.s-112&&s<t.s+118);
  function build(k){const g=new THREE.Group(),a=Math.max(1.5,k*SEG),b=Math.min(LEN-6,a-(k?0:1.5)+SEG);if(b-a<6)return g;
   const add=(G,m,cs=false)=>{const q=new THREE.Mesh(G,m);q.castShadow=cs;q.receiveShadow=true;g.add(q);return q},inst=(G,m,L,cs=true)=>{if(!L.length)return;const I=new THREE.InstancedMesh(G,m,L.length);L.forEach((x,i)=>I.setMatrixAt(i,x));I.castShadow=cs;I.receiveShadow=true;I.computeBoundingSphere();g.add(I);return I};
   const at=(s,x=0,y=0)=>frame(clamp(s,1.5,LEN-8),x,y,new THREE.Matrix4()),flag=(A,s)=>A[clamp(Math.round(s/DS),0,N-1)],from=(d)=>Math.ceil(a/d)*d;

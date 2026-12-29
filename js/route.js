@@ -1,5 +1,6 @@
 // The line at true scale, and the height of the real land around it.
 import * as THREE from 'three';
+import {PLANS} from './plans.js';
 import * as geo from './geo.js';
 import {ORG,LINE} from './geo.js';
 export {ORG};
@@ -40,10 +41,10 @@ for(const [A,B]of[[X,LINE.x],[Y,LINE.y],[Z,LINE.z]]){for(let i=0;i<N;i++){const 
  let q=A;for(let k=0;k<3;k++)q=box(q,6);for(let i=12;i<N-12;i++)A[i]=q[i]}
 for(let i=0;i<N;i++){const a=Math.max(0,i-2),b=Math.min(N-1,i+2),l=Math.hypot(X[b]-X[a],Z[b]-Z[a]);TX[i]=(X[b]-X[a])/l;TZ[i]=(Z[b]-Z[a])/l}
 STATIONS.forEach((t,i)=>t.s=LINE.stations[i]);
-STATIONS[1].town=1;                      // Kalady: the first station built in full (see town.js)
+STATIONS.forEach((t,i)=>t.plan=PLANS[i]);   // how each station is laid out (see plans.js)
 // how much a place belongs to a town station: 1 beside its platforms and loop line, 0 away from it
-export const townAt=s=>{for(const t of STATIONS)if(t.town){const d=s-t.s;if(d>-330&&d<230)return ss(-325,-250,d)*(1-ss(195,212,d))}return 0};
-export const forecourtAt=s=>{for(const t of STATIONS)if(t.town){const d=s-t.s;if(Math.abs(d)<110)return 1-ss(52,95,Math.abs(d))}return 0};
+export const townAt=s=>{for(const t of STATIONS)if(t.plan.two){const d=s-t.s;if(d>-330&&d<230)return ss(-325,-250,d)*(1-ss(195,212,d))}return 0};
+export const forecourtAt=s=>{for(const t of STATIONS)if(t.plan.yard){const d=s-t.s;if(Math.abs(d)<110)return 1-ss(52,95,Math.abs(d))}return 0};
 export const START=STATIONS[0].s, END=STATIONS[13].s;
 // tunnels (TN), bridges and viaducts (BR), bridges over water (WB). All conceptual except the first Periyar bridge.
 export const TN=new Uint8Array(N),BR=new Uint8Array(N),WB=new Uint8Array(N);

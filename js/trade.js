@@ -1,6 +1,7 @@
 // Tea and snacks. Sellers work the platforms and walk through the coach being visited; passengers buy for themselves,
 // and a visitor can buy too, with play money. Prices are made up for the ride.
 import * as THREE from 'three';
+import {things} from './plans.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {std} from './mat.js';
 import {clamp,mix,ss,rng} from './route.js';
@@ -25,8 +26,8 @@ export class Trade{
   this.riders=['tea','snack'].map((k,i)=>{const p=this.seller(k);p.coach=0;p.away=i?70:18;p.x=0;p.z=0;return p});folk.trade=this;this.build(scene)}
  seller(k){const p=this.folk.person({woman:false,old:this.r()<.2});p.kind=0;p.old=0;p.pil=0;p.seller=k;p.state='sell';p.child=0;p.head=1;p.sp=.95;const h=c=>{const q=new THREE.Color(c);return[q.r,q.g,q.b]};p.col[1]=h(k==='tea'?'#33567d':'#d8a23a');p.col[2]=h('#2a2d33');p.col[5]=h('#20303f');p.pt=[0,0];p.face=this.r()<.6?0:1;p.props=k==='tea'?['cups','flask']:['tray'];p.hand=k==='tea'?'kettle':null;p.mood='stand';p.call=2+this.r()*7;p.rest=1+this.r()*4;return p}
  // called once when a platform is filled
- stock(T){for(const [k,d]of[['tea',-26],['snack',24],...(T.t.town?[['tea',44]]:[])]){const p=this.seller(k);p.d=d+this.r()*8;p.x=-5.1;p.th=PI/2;T.P.push(p)}
-  if(T.t.town){const p=this.seller('tea');p.props=[];p.hand=null;p.keeper=1;p.d=-20;p.x=-10.25;p.th=PI/2;p.col[1]=[.75,.72,.62];T.P.push(p);T.keeper=p}}
+ stock(T){const z=T.t.plan.size,stall=things(T.t.plan).stalls.find(q=>q[1]==='tea');for(const [k,d]of z===2?[['tea',-26],['snack',24],['tea',44]]:z?[['tea',-26],['snack',24]]:[['tea',2]]){const p=this.seller(k);p.d=d+this.r()*8;p.x=-5.1;p.th=PI/2;T.P.push(p)}
+  if(stall){const p=this.seller('tea');p.props=[];p.hand=null;p.keeper=1;p.d=stall[0];p.x=-10.25;p.th=PI/2;p.col[1]=[.75,.72,.62];T.P.push(p);T.keeper=p}}
  talk(p,t,s=2.6){p.say=t;p.sayT=s}
  // ---- a sale, the same for everyone: ask, pour or pick, hand over, pay
  serve(p,dt){const j=p.job,c=j.c;j.t+=dt;if(j.ph==='ask'&&!j.me&&j.t>TIME.ask)this.phase(p,'make');else if(j.ph==='make'&&j.t>TIME.make)this.phase(p,'give');

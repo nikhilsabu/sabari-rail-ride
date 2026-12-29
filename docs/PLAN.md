@@ -96,3 +96,17 @@ Tea and snack sellers (`js/trade.js`) on all 14 platforms and in the coach being
 
 ## Phase 9 status: sounds done, voices open
 `js/sound.js` makes the engine, wheels, rail joints, brakes, doors, horn, rain, thunder, wind, rivers, birds, insects, frogs, road, crowd, tea and footsteps, with separate acoustics for coaches, canopies and tunnels. Test: seven scenes rendered to audio; no clipping (highest peak 0.78), scene loudness between -23 and -16 dB, and the rail joints beat every 0.5 s at 26 m/s, as 13 m rails should. Nobody has yet judged it by ear. Spoken announcements and seller calls wait for recordings: see docs/VOICES.md. Announcements use the final destination; station-by-station wording comes with the voices.
+
+## Phase 10 status: done
+Every station now has its own plan in `js/plans.js`: size, shelter, building, colours, yard and what the town is known for. `js/town.js` builds it, and `js/marks.js` adds the local things. Passengers, the walker, the sellers and the cameras read the same plan, so walls and people agree.
+
+| Size | Stations | Differences |
+| --- | --- | --- |
+| Large, two platforms | Angamaly, Kalady, Muvattupuzha, Erumeli | Loop line, footbridge, lattice shelters; modern, long-roofed, pavilion and pilgrim-hall buildings |
+| Large, one platform | Kothamangalam, Thodupuzha | A bridge begins just before the platforms, so there is no room for a loop line. Hill jeeps, buses, a church at Kothamangalam |
+| Medium | Perumbavoor, Ramapuram, Bharananganam, Kanjirappally Road | One platform, smaller building and yard; timber, a temple, a church, rubber sheets |
+| Small halt | Odakkali, Vazhakulam, Karimkunnam, Chemmalamattom | Pavers, one shelter, a ticket hut and a lane; lemongrass, pineapples, rubber sheets, a chapel |
+
+What each place is known for was checked against public sources. The buildings, including the places of worship, are our own simple designs and do not copy the real ones. Nothing beyond Kalady has been built.
+
+Tests: all waiting passengers board at all 14 stops and the head count balances; stops within 0.15 m; no wrong place in 200,000 random walking steps at eight stations; compared with phase 9, triangles per frame rise by up to 29 percent (Muvattupuzha 1.85 to 2.39 million, Angamaly 2.04 to 2.55) and stay at about what Kalady already needed (2.6 million). Fixed on the way: after standing up from a seat, the view kept turning back until the mouse was moved. Not tested on a real graphics card.

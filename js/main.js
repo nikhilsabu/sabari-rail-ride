@@ -157,7 +157,7 @@ async function start(){
   let i=p.i;if(!p.calls&&s>STATIONS[i].s+95&&i<13)i++;const t=STATIONS[i],here=!p.calls&&Math.abs(s-t.s)<96;
   setLead(S.done?'End of the line':here?'Now passing':p.open?(p.waiting?'The train is waiting for you at':i===13?'Arrived at':p.left<=0?'Last passengers boarding at':'Leaving in '+clock(Math.ceil(p.left))+' from'):LEAD[p.state]||'Next station, '+far(p.d));
   const can=p.open&&!p.hurry&&!S.done;if(can!==leave){leave=can;$('leave').hidden=!can}
-  if(i+''!==last){last=i+'';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025';}route(s,i);sync();wui.sync();trade.sync()}
+  if(i+''!==last){last=i+'';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=t.plan.tag+'. '+(i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025');}route(s,i);sync();wui.sync();trade.sync()}
 
  // ---- the coach interior is fetched and prepared while the ride is already running
  let cabin=null,opening=null;const openCoach=()=>opening||(opening=import('./inside.js').then(async m=>{const C=m.buildInside(train,4);scene.add(C.root);C.root.visible=true;const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(C.root,camera,scene);renderer.setRenderTarget(keep);C.root.visible=false;await Promise.race([p,new Promise(r=>setTimeout(r,20000))]);cabin=C;window.ride.cabin=C;rig.ready=true}).catch(e=>{opening=null;console.warn('Coach interior not loaded',e)}));rig.car=train.cons[4];
