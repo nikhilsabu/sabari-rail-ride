@@ -5,7 +5,8 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
-import {Q,choose,resumeAt} from './quality.js';
+import {Q,pick,software,tooSlow,choose,resumeAt} from './quality.js';
+import {Culler} from './cull.js';
 import {U,HAZE} from './mat.js';
 import * as R from './route.js';
 import {STATIONS,START,END,place,at,clamp,mix,ss,land} from './route.js';
@@ -51,7 +52,7 @@ async function loadHDRI(k,dir){const [file,su,mean,tint,sky,sat=1]=HDRI[k],src=(
 
 async function start(){
  const canvas=$('view');let renderer;
- try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'})}catch(e){$('loadmsg').textContent='This ride needs WebGL 2, which this browser has turned off or does not support.';return}
+ try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});renderer.debug.checkShaderErrors=!!window.RIDE_TEST}catch(e){$('loadmsg').textContent='This ride needs WebGL 2, which this browser has turned off or does not support.';return}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;
  const scene=new THREE.Scene();scene.fog=new THREE.Fog('#fff',1,2);
  const camera=new THREE.PerspectiveCamera(46,1,.25,15000);
@@ -77,8 +78,8 @@ async function start(){
  const night=buildNight(scene,world,train,line,small),spray=buildSpray(scene,train,small),wet=buildWet(renderer,scene,train,world.noReflect,small);world.hooks.tile=t=>wet.tag(t);
  // ---- state
  const S={wet:2,s:START+150,v:0,target:95,play:true,light:'night',yaw:0,pitch:0,zoom:1,idle:9,t:0,done:0};
- let dpr=Math.min(Q.dpr<1?(devicePixelRatio||1)*Q.dpr:devicePixelRatio||1,Q.small?1.2:Q.dpr<1?1:Q.dpr);
- function size(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);comp.setPixelRatio(dpr);comp.setSize(w,h);wet.size(w*dpr,h*dpr);camera.aspect=w/h;grade.uniforms.px.value.set(1/(w*dpr),1/(h*dpr));camera.updateProjectionMatrix();drawMap()}
+ const cap=()=>Math.min(devicePixelRatio||1,Q.dpr,Math.sqrt(Q.maxPx/(innerWidth*innerHeight)));let soft=1,dpr=cap();
+ function size(){const w=innerWidth,h=innerHeight;dpr=cap()*soft;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);comp.setPixelRatio(dpr);comp.setSize(w,h);wet.size(w*dpr,h*dpr);camera.aspect=w/h;grade.uniforms.px.value.set(1/(w*dpr),1/(h*dpr));camera.updateProjectionMatrix();drawMap()}
  const dir=new THREE.Vector3();
  const envs={},lerp3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
  // heavy weather folds any time of day into cloud, rain haze and low light
@@ -117,7 +118,7 @@ async function start(){
  $('play').onclick=()=>play(!S.play);$('speed').oninput=e=>S.target=+e.target.value;
  $('cam').onchange=e=>{rig.set(e.target.value);S.yaw=S.pitch=0;S.zoom=1};$('light').onchange=e=>light(e.target.value);
  $('surface').onchange=e=>{S.wet=+e.target.value;light(S.light)};
- $('quality').value=Q.name;$('quality').onchange=e=>choose(e.target.value,S.s);
+ $('quality').value=pick;$('quality').options[0].textContent='Auto ('+Q.name+')';if(software)$('note').textContent='Your browser is drawing this without the graphics card, so it will be slow. Turn on graphics acceleration in the browser settings, then restart the browser.';$('quality').onchange=e=>choose(e.target.value,S.s);
  $('hide').onclick=()=>{const b=document.body.classList.toggle('bare');$('hide').textContent=b?'Show controls':'Hide controls';$('hide').setAttribute('aria-pressed',b)};
  $('jump').innerHTML=STATIONS.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');$('jump').onchange=e=>jump(+e.target.value);
  addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName)||e.target.closest?.('.st'))return;if(e.code==='Space'){e.preventDefault();play(!S.play)}const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial'}[e.code];if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
@@ -135,20 +136,30 @@ async function start(){
   let i=STATIONS.findIndex(t=>s<t.s+95);if(i<0)i=13;const t=STATIONS[i],here=Math.abs(s-t.s)<96,k=i+(here?'h':'')+(S.done?'d':'');if(k!==last){last=k;$('lead').textContent=S.done?'End of the line':here?'Now passing':'Next station';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025';if(document.activeElement!==$('jump'))$('jump').value=i}}
 
  // ---- loop
- let fr=0,prev=0,acc=0,nf=0,tn=0;const cp=new THREE.Vector3();
+ let fr=0,prev=0,acc=0,nf=0,tn=0;const cull=new Culler(camera);for(const P of belt.pools)P.I.forEach((I,i)=>{const t=P.name==='trees';cull.add(I,{src:P.src,lite:I.userData.lite,near:P.name==='grass'?Math.min(75,Q.belt*1.2):Q.belt,far:P.name==='grass'?(Q.lite?75:230):P.name==='bushes'?(Q.lite?210:640):760,shade:t?60:0})});for(const I of [...world.rows,...line.rows])cull.add(I,{far:!Q.lite?900:I.geometry.attributes.position.count>6000?260:520,shade:70});
+ const fixed=scene.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&o.frustumCulled&&o.geometry.attributes.position.count>8&&!o.material.isShaderMaterial).map(o=>{o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere,ground=world.noReflect[0]===o.material||world.noReflect[3]===o.material;return[o,b.center.x,b.center.z,b.radius+(ground?2600:Q.lite?650:1100)]});const tx=new THREE.Vector3(1e9,0,0);
+ const trim=()=>{tx.copy(camera.position);const x=camera.position.x,z=camera.position.z;for(const [o,a,b,R]of fixed)o.visible=Math.hypot(a-x,b-z)<R};const cp=new THREE.Vector3();
  function step(dt){S.t+=dt;U.uT.value=S.t;
   let want=S.play?S.target/3.6:0;let sd=1e9;for(const t of STATIONS)sd=Math.min(sd,Math.abs(t.s+20-S.s));want*=mix(.62,1,ss(90,430,sd));const left=END+70-S.s;want=Math.min(want,Math.sqrt(Math.max(0,2*.55*(left-1))));
   const D=train.dyn;if(Math.abs(D.front-S.s)>.6||Math.abs(D.v[0]-S.v)>.5)D.reset(S.s,S.v);S.s=D.step(dt,want);S.v=D.v[0];
   if(left<2.2&&S.v<.6&&!S.done){S.done=1;S.wait=0}if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
   S.idle+=dt;if(S.idle>4&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
  function draw(dt){train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail);shot(dt);const w=S.w,c=S.c;
-  world.sleepers(c.s+(w.look<c.s?-90:40));belt.update(w.belt,w.stone);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
+  world.sleepers(c.s+(w.look<c.s?-90:40));if(belt.update(w.belt,w.stone))cull.dirty=true;cull.update(rig.cutNow);if(tx.distanceToSquared(camera.position)>900)trim();night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
   grade.uniforms.t.value=S.t%7;lens.d.focus.value.set(c.fn,c.ff);lens.m.uS.value=S.s;at(S.s,o);lens.m.uMove.value.set(o.tx,0,o.tz).multiplyScalar(S.s-(S.ps??S.s));if(Math.abs(S.s-(S.ps??S.s))>4)lens.fresh=true;S.ps=S.s;lens.m.amt.value=calm?0:.5*clamp(.0167/Math.max(dt,.004),.35,1.6);
   U.uWet.value=S.wet?1:0;U.uSpeed.value=S.v;rain.update(S.s,S.v,camera,w.splash,night.lamp.map(l=>l.position),dt,S.t,innerHeight*dpr);air.u.uS.value=S.s;air.u.uSpd.value=S.v;place(w.look,0,-1.15,P);air.u.uGy.value=P.y;
   spray.update(S.s,S.v);wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===1||rig.cutNow;comp.render(dt)}
- function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-prev)/1000||.016);if(!document.hidden&&prev&&n-prev<400){acc+=n-prev;nf++;if(nf===50){const ms=acc/nf;acc=nf=0;if(++tn>1){if(ms>26){if(dpr>.95){dpr=Math.max(.9,dpr*.82);size()}else if(!world.lite.on){world.lite.on=1;air.scale=Math.min(air.scale,.34);size()}else if(dpr>.62){dpr*=.85;size()}}}}}prev=n;step(dt);draw(dt);hud()}
+ function loop(n){requestAnimationFrame(loop);const gap=n-prev;if(prev&&gap<11.5)return;const dt=Math.min(.05,gap/1000||.016);
+  if(!document.hidden&&prev&&gap<2500){if(tn<8)tn++;else{acc+=gap;nf++;if(nf>=40||acc>1500){const ms=acc/nf;acc=nf=0;if(ms>27)ease(ms)}}}prev=n;step(dt);draw(dt);hud()}
+ // too slow: fewer pixels first, then the costly effects one at a time
+ let stage=0;function ease(ms){tn=4;if(soft>.62){soft=Math.max(.6,soft*Math.max(.72,Math.sqrt(25/ms)));size();return}
+  stage++;if(stage===1){world.lite.on=1;lens.enabled=false;tooSlow()}else if(stage===2){air.scale=Math.min(air.scale,.2);bloom.enabled=false;size()}else if(stage===3){wet.rate=4}else if(stage===4){soft=.48;size()}}
  if(calm)$('cam').value='rear';rig.set($('cam').value);S.wet=+$('surface').value;$('speed').value=S.target;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
  await bar(66,'Planting palms');{const at0=resumeAt();if(at0>START+150&&at0<END-120)S.s=at0}place(S.s-60,0,0,T);const need=Q.lite?430:640;for(let k=0;k<40;k++){world.stream(T.x,T.z,60);await bar(Math.min(84,66+k*2));if(world.nearest()>need)break}
- S.v=S.target/3.6*.6;window.ride={rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{dpr=v;size()}};
- train.update(S.s,0);await bar(88,'Preparing light and weather');if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,45000))]);draw(.016);await bar(96);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true}
+ // shaders must be prepared for the buffer they will draw into, or the browser has to build them all again
+ async function prepare(){const P=new THREE.Scene(),g=new THREE.PlaneGeometry(1,1);for(const m of [air.q.material,air.c.material,lens.dof.material,lens.mb.material,...Object.values(bloom).filter(m=>m?.isMaterial),...(bloom.separableBlurMaterials||[])])if(m.fragmentShader)P.add(new THREE.Mesh(g,m));
+  const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const jobs=[renderer.compileAsync(scene,camera),renderer.compileAsync(fx,camera),renderer.compileAsync(P,camera)];renderer.setRenderTarget(keep);
+  let done=false;const all=Promise.all(jobs).then(()=>done=true),t0=performance.now();while(!done&&performance.now()-t0<60000){await Promise.race([all,new Promise(r=>setTimeout(r,250))]);$('loadbar').style.width=88+8*(1-Math.exp(-(performance.now()-t0)/9000))+'%'}}
+ S.v=S.target/3.6*.6;window.ride={cull,rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{soft=v/cap();size()}};
+ train.update(S.s,0);belt.update(S.s-300,S.s);cull.dirty=true;await bar(88,'Preparing light and weather');await prepare();draw(.016);await bar(96);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true}
 start().catch(e=>{console.error(e);$('loadmsg').textContent='The scene could not start: '+e.message});

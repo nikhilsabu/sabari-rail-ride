@@ -42,13 +42,42 @@
       <div class="col-4 col-md-auto"><label for="light">Light</label><select id="light"><option value="night">Night</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="monsoon">Monsoon</option><option value="dusk">Dusk</option></select></div>
       <div class="col-4 col-md-auto"><label for="surface">Weather</label><select id="surface"><option value="2">Heavy rain</option><option value="1">After rain</option><option value="0">Dry</option></select></div>
       <div class="col-4 col-md-auto"><label for="jump">Station</label><select id="jump"></select></div>
-      <div class="col-4 col-md-auto"><label for="quality">Quality</label><select id="quality"><option value="light">Light</option><option value="balanced">Balanced</option><option value="high">High</option></select></div>
+      <div class="col-4 col-md-auto"><label for="quality">Quality</label><select id="quality"><option value="auto">Auto</option><option value="light">Light</option><option value="balanced">Balanced</option><option value="high">High</option></select></div>
     </div>
   </section>
   <button id="hide" type="button" aria-pressed="false">Hide controls</button>
   <p id="note">Imagined ride. The line follows the 14 station areas in order; scenery, stations and train are illustrative, and distances are compressed.</p>
 </main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","@pmndrs/assets/":"https://cdn.jsdelivr.net/npm/@pmndrs/assets@1.7.0/","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","@pmndrs/assets/":"https://cdn.jsdelivr.net/npm/@pmndrs/assets@1.7.0/","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/EXRLoader.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/fflate.module.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@pmndrs/assets@1.7.0/hdri/night.exr.js">
+<link rel="modulepreload" href="js/quality.js">
+<link rel="modulepreload" href="js/cull.js">
+<link rel="modulepreload" href="js/route.js">
+<link rel="modulepreload" href="js/mat.js">
+<link rel="modulepreload" href="js/pbr.js">
+<link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/belt.js">
+<link rel="modulepreload" href="js/train.js">
+<link rel="modulepreload" href="js/motion.js">
+<link rel="modulepreload" href="js/cams.js">
+<link rel="modulepreload" href="js/cine.js">
+<link rel="modulepreload" href="js/storm.js">
+<link rel="modulepreload" href="js/night.js">
+<link rel="modulepreload" href="js/wet.js">
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

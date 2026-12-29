@@ -33,8 +33,8 @@ export function buildBelt(scene,world,opt){
  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=V(),sc=V(),col=new THREE.Color(),o={},pools=[];
  let seed=0;
  for(const [name,list] of Object.entries(GROUPS))for(const [n,parts,d0,sprd,s0,s1] of list){seed++;
-  const I=parts.map(([g,mat,leaf,lite])=>{const i=new THREE.InstancedMesh(g,mat,n);i.castShadow=name==='trees'||name==='bushes'&&!!Q.bushShadow;i.receiveShadow=true;i.frustumCulled=false;if(leaf)i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);i.name=name;if(name==='grass')i.userData.nr=true;scene.add(i);if(lite){i.userData.nr=true;const l=new THREE.InstancedMesh(lite,mat,1);l.count=n;l.instanceMatrix=i.instanceMatrix;l.instanceColor=i.instanceColor;l.frustumCulled=false;l.userData.refl=name==='trees'?2:1;scene.add(l)}return i});
-  pools.push({name,n,I,d0,sprd,s0,s1,seed,at:new Int32Array(n).fill(-1e9),step:RANGE/n})}
+  const I=parts.map(([g,mat,leaf,lite])=>{const i=new THREE.InstancedMesh(g,mat,n);i.castShadow=name==='trees'||name==='bushes'&&!!Q.bushShadow;i.receiveShadow=true;i.frustumCulled=false;if(leaf)i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);i.name=name;if(name==='grass')i.userData.nr=true;scene.add(i);if(lite){i.userData.nr=true;const l=new THREE.InstancedMesh(lite,mat,1);l.count=n;l.frustumCulled=false;l.userData.refl=name==='trees'?2:1;scene.add(l);i.userData.lite=l}return i});
+  pools.push({name,n,I,src:{m:new Float32Array(n*16),c:new Float32Array(n*3).fill(1),n},d0,sprd,s0,s1,seed,at:new Int32Array(n).fill(-1e9),step:RANGE/n})}
  const ground=(x,z,i)=>{const h=world.heightAt(x,z);if(h!==null)return h;return land(x,z,near(i),o)};
  const near=i=>{const a=[];for(let k=Math.max(0,i-56);k<Math.min(N,i+56);k+=2)a.push(k);return a};
  function plant(P,slot,j){const r=rng(P.seed*100003+slot*31);let s=(slot+r())*P.step;if(s<4)s=8-s;if(s>LEN-10)s=2*(LEN-10)-s;
@@ -50,7 +50,7 @@ export function buildBelt(scene,world,opt){
   h=ground(x,z,i);const S=P.s0+Math.pow(r(),1.3)*P.s1,tilt=P.name==='trees'?.09:.16;
   e.set((r()-.5)*tilt,r()*6.283,(r()-.5)*tilt);q.setFromEuler(e);m.compose(p.set(x,h-(P.name==='grass'?.03:.12),z),q,sc.set(S*(.9+r()*.2),S*(.85+r()*.35),S*(.9+r()*.2)));
     const dry=r()<.14;col.setHSL(dry?.13+r()*.04:.19+r()*.13,.22+r()*.3,(P.name==='grass'?.5:.66)+r()*.3);
-  for(const I of P.I){I.setMatrixAt(j,m);if(I.instanceColor)I.setColorAt(j,col)}}
+  m.toArray(P.src.m,j*16);col.toArray(P.src.c,j*3)}
  // loose ballast stones around the track nearest the camera
  const rock=new THREE.DodecahedronGeometry(.05,0);{const a=rock.attributes.position;for(let i=0;i<a.count;i++){const k=.8+.4*Math.abs(Math.sin(a.getX(i)*170+a.getY(i)*90+a.getZ(i)*230));a.setXYZ(i,a.getX(i)*k,a.getY(i)*k*.8,a.getZ(i)*k)}rock.computeVertexNormals()}
  const ST=new THREE.InstancedMesh(rock,std({color:'#fff',roughness:.95}),COUNT.stones);ST.receiveShadow=true;ST.userData.nr=true;ST.frustumCulled=false;scene.add(ST);
@@ -61,14 +61,14 @@ export function buildBelt(scene,world,opt){
  function roll(at,n,first,fn){let c=0;for(let k=0;k<n;k++){const slot=first+k,j=((slot%n)+n)%n;if(at[j]!==slot){at[j]=slot;fn(slot,j);c++}}return c}
  return{pools,counts(){const c={};for(const P of pools)c[P.name]=(c[P.name]||0)+P.n;return c},
   replant(){for(const P of pools)P.at.fill(-1e9)},
-  update(from,cam){for(const P of pools)if(roll(P.at,P.n,Math.floor(from/P.step),(s,j)=>plant(P,s,j)))for(const I of P.I){I.instanceMatrix.needsUpdate=true;if(I.instanceColor)I.instanceColor.needsUpdate=true}
-   if(roll(sAt,COUNT.stones,Math.floor((cam-12)/sst),stone)){ST.instanceMatrix.needsUpdate=true;ST.instanceColor.needsUpdate=true}}}}
+  update(from,cam){let ch=false;for(const P of pools)if(roll(P.at,P.n,Math.floor(from/P.step),(s,j)=>plant(P,s,j)))ch=true;
+   if(roll(sAt,COUNT.stones,Math.floor((cam-12)/sst),stone)){ST.instanceMatrix.needsUpdate=true;ST.instanceColor.needsUpdate=true}return ch}}}
 
 // roadside electricity poles on the right, colour-light signals on the left
 export function buildLineside(scene){
  const box=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z),merge=a=>mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g)),cyl=(r,s,h,x,y,z,n=10)=>new THREE.CylinderGeometry(r,s,h,n).translate(x,y,z);
- const add=(g,mat,list)=>{const I=new THREE.InstancedMesh(g,mat,list.length);list.forEach((a,i)=>I.setMatrixAt(i,a));I.castShadow=I.receiveShadow=true;I.frustumCulled=false;scene.add(I);return I};
- const o={},poles=[],D=11.6,HGT=8.2;
+ const add=(g,mat,list)=>{const I=new THREE.InstancedMesh(g,mat,list.length);list.forEach((a,i)=>I.setMatrixAt(i,a));I.castShadow=I.receiveShadow=true;I.frustumCulled=false;scene.add(I);rows.push(I);return I};
+ const rows=[],o={},poles=[],D=11.6,HGT=8.2;
  for(let s=20;s<LEN-20;s+=42){const i=Math.round(s/DS);if(BR[i])continue;const x=X[i]-TZ[i]*D,z=Z[i]+TX[i]*D,c=[];for(let k=Math.max(0,i-50);k<Math.min(N,i+50);k+=2)c.push(k);land(x,z,c,o);if(o.riv<8)continue;const m=frame(s,0,0,new THREE.Matrix4());m.setPosition(x,o.h,z);poles.push({s,m})}
  const conc=std({color:'#aaa598',roughness:.9}),steel=rusty({color:'#7d807e',roughness:.52,metalness:.65},.44,.8),por=std({color:'#d8d2c4',roughness:.3});
  add(merge([cyl(.09,.16,9,0,4,0,8),box(1.9,.1,.1,0,HGT-.45,0)]),conc,poles.map(p=>p.m));
@@ -82,4 +82,4 @@ export function buildLineside(scene){
  const lm=glow(M(new THREE.MeshBasicMaterial({color:'#fff'}))),lg=new THREE.CircleGeometry(.125,20).translate(0,0,.205),LI=new THREE.InstancedMesh(lg,lm,sig.length*3);LI.frustumCulled=false;scene.add(LI);
  const m=new THREE.Matrix4(),on=[new THREE.Color(2.6,.03,.02),new THREE.Color(2.4,.95,.03),new THREE.Color(.03,2.0,.62)],off=[new THREE.Color(.05,.006,.005),new THREE.Color(.05,.03,.004),new THREE.Color(.005,.04,.02)];
  sig.forEach((s,i)=>{s.lamp=new THREE.Vector3(0,5.7,1.1).applyMatrix4(s.m);for(let k=0;k<3;k++){m.copy(s.m).multiply(new THREE.Matrix4().makeTranslation(0,5.27+k*.48,0));LI.setMatrixAt(i*3+k,m)}});
- return{sig,lampMat:lm,signals:sig.length,poles:poles.length,update(front,tail){sig.forEach((s,i)=>{const passed=front>s.s&&tail<s.s+520,a=passed?(s.k==='distant'?1:0):2;if(s.a===a)return;s.a=a;for(let k=0;k<3;k++)LI.setColorAt(i*3+k,k===a?on[k]:off[k]);LI.instanceColor.needsUpdate=true})}}}
+ return{rows,sig,lampMat:lm,signals:sig.length,poles:poles.length,update(front,tail){sig.forEach((s,i)=>{const passed=front>s.s&&tail<s.s+520,a=passed?(s.k==='distant'?1:0):2;if(s.a===a)return;s.a=a;for(let k=0;k<3;k++)LI.setColorAt(i*3+k,k===a?on[k]:off[k]);LI.instanceColor.needsUpdate=true})}}}

@@ -31,7 +31,7 @@ Then open the address shown (for Python, http://localhost:8000). An internet con
 | Weather | Heavy rain, after rain, dry |
 | Station | Jumps to any of the 14 stations; the route map is clickable too |
 | Drag, scroll, pinch | Look around and zoom |
-| Quality | Light, Balanced or High. Computers start on Balanced; phones and small windows start on Light. Changing it reloads the page and keeps the train's place |
+| Quality | Auto, Light, Balanced or High. Auto checks the graphics chip, and the ride lowers its own resolution and effects if it runs slowly. Changing it reloads the page and keeps the train's place |
 
 Camera keys: `0` film mode, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` front three-quarter, `6` trackside, `7` aerial.
 
@@ -44,6 +44,7 @@ Dry weather at midday is the lightest combination for slower machines.
 | `index.html`, `style.css` | Page, controls and layout |
 | `js/main.js` | Start-up, lighting presets, controls and frame loop |
 | `js/quality.js` | The three quality levels and what each one trades for speed |
+| `js/cull.js` | Draws only the plants, poles and masts the camera can use |
 | `js/route.js` | Station coordinates, track spline, banking, land height and rivers |
 | `js/world.js` | Terrain tiles, track, bridges, overhead line and stations |
 | `js/belt.js` | Instanced trackside plants (700 trees, 1,500 bushes, 5,000 grass tufts), signals and poles |
