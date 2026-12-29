@@ -92,3 +92,20 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .walk:not(.full) #name{font-size:clamp(24px,2.6vw,34px)}
 .walk.full #act,.walk.full #pad,.walk.full #dot{display:none!important}
 @media(max-width:600px){.walk:not(.full) #hud{padding-top:66px}#whint{top:32%}}
+
+#purse{align-self:center;padding:0 10px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 1px 5px #000}
+#says p{position:absolute;left:0;top:0;margin:0;padding:5px 12px 4px;border-radius:3px;background:rgba(248,241,224,.94);color:#1d1710;font:600 17px/1.35 "Anek Malayalam","Noto Sans Malayalam",sans-serif;white-space:nowrap;opacity:0;transition:opacity .15s}
+#walkui #eat{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);display:flex;align-items:center;gap:10px}#walkui #eat[hidden],#shop[hidden],#smore[hidden]{display:none}
+#eat kbd,#slist kbd{font:700 14px/1 "Anek Latin",system-ui,sans-serif;padding:5px 8px;border-radius:2px;background:var(--gold);color:#161c12}
+.touch #walkui #eat{left:auto;right:22px;bottom:132px;transform:none;min-height:52px}.touch #eat kbd,.touch #slist kbd{display:none}
+#shop{position:absolute;right:clamp(12px,2.6vw,40px);top:78px;width:min(372px,calc(100vw - 24px));max-height:calc(100vh - 100px);overflow:auto;padding:16px 16px 14px;border:1px solid rgba(248,241,224,.22);border-radius:4px;background:rgba(13,17,12,.95);pointer-events:auto}
+#shop header{display:flex;justify-content:space-between;align-items:center}#shop h3{margin:0;font-size:24px;font-weight:700}#shop p{margin:0}#smoney{color:var(--gold);font-weight:600;margin-bottom:10px!important}
+#walkui #slist button{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;min-height:52px;padding:6px 10px;border:0;border-top:1px solid rgba(248,241,224,.13);border-radius:0;background:none;text-align:left}
+#slist i{font:500 15px "Anek Malayalam","Noto Sans Malayalam",sans-serif;color:var(--gold)}#slist small{display:block;margin-top:3px;font-size:13px;font-weight:400;opacity:.72}#slist em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+#walkui #slist button:hover:not(:disabled){background:rgba(232,189,98,.12);color:var(--ivory)}#slist button:disabled{opacity:.42;cursor:default}
+#smore{width:100%;margin-top:10px}#swait{min-height:22px;margin-top:8px!important;opacity:.85}
+.walk.full #shop,.walk.full #eat,.walk.full #says{display:none!important}
+@media(max-width:600px){#shop{top:auto;bottom:14px;max-height:62vh}}
+/* while the menu is open, nothing else gets in its way */
+#walkui:has(#shop:not([hidden])) :is(#pad,#eat,#dot,#whint,#act){display:none!important}
+.touch #walkui #slist button{grid-template-columns:1fr auto}

@@ -48,8 +48,17 @@
     <i id="dot"></i>
     <p id="whint" role="status" hidden></p>
     <button id="act" type="button" hidden><kbd>E</kbd><span></span></button>
+    <button id="eat" type="button" hidden><kbd>F</kbd><span></span></button>
+    <div id="says" aria-hidden="true"></div>
+    <div id="shop" role="dialog" aria-labelledby="stitle" hidden>
+      <header><h3 id="stitle">Tea seller</h3><button id="sclose" type="button" aria-label="Close">Close</button></header>
+      <p id="smoney"></p>
+      <div id="slist"></div>
+      <button id="smore" type="button" hidden>Add ₹200 play money</button>
+      <p id="swait" role="status"></p>
+    </div>
     <div id="pad" aria-hidden="true"><i></i></div>
-    <div id="wtop"><button id="wmore" type="button" aria-expanded="false">Controls</button><button id="wfilm" type="button">Stop walking</button></div>
+    <div id="wtop"><span id="purse" title="Play money">₹300</span><button id="wmore" type="button" aria-expanded="false">Controls</button><button id="wfilm" type="button">Stop walking</button></div>
   </section>
   <p id="note">The line, hills, rivers, roads and buildings follow real map data. Beyond Kalady the railway is only proposed: its stations, bridges, tunnels and trees here are imagined. <span id="credit">Map data © OpenStreetMap contributors via Overture Maps; Copernicus DEM; ESA WorldCover 2021.</span></p>
 </main>
@@ -88,6 +97,7 @@
 <link rel="modulepreload" href="js/body.js">
 <link rel="modulepreload" href="js/folk.js">
 <link rel="modulepreload" href="js/walk.js">
+<link rel="modulepreload" href="js/trade.js">
 <link rel="modulepreload" href="js/cine.js">
 <link rel="modulepreload" href="js/storm.js">
 <link rel="modulepreload" href="js/night.js">

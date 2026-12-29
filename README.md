@@ -41,6 +41,8 @@ Dry weather at midday is the lightest combination for slower machines.
 
 Choose **Walk around** in the Camera menu, or press `C`. `W A S D` or the arrow keys walk, `Shift` runs, drag or click to look, `Esc` frees the mouse, `E` sits, stands or goes to the next coach, and `C` changes view. On a phone, use the pad to walk, drag to look, and the button to act. While you are on a platform the train waits for you, unless you choose Leave now.
 
+Tea and snack sellers walk the platforms and the coaches. When one is near, press `E` to buy with play money, and `F` to sip or eat what you bought. Prices are made up.
+
 ## Files
 
 | File | Contents |
@@ -64,6 +66,7 @@ Choose **Walk around** in the Camera menu, or press `C`. `W A S D` or the arrow 
 | `js/body.js` | The people: body shapes, clothes, faces, luggage and poses |
 | `js/folk.js` | What passengers do: waiting, queueing, getting off and on, finding a seat |
 | `js/walk.js` | Walking: movement, collisions, seats and the on-screen controls |
+| `js/trade.js` | Tea and snack sellers, the menu, play money and steam |
 | `js/cams.js` | Camera shots, crane moves and dissolves |
 | `js/mat.js`, `js/pbr.js` | Shared materials, painted textures and carriage glass |
 | `js/wet.js` | Puddle and train reflections, and wheel spray |

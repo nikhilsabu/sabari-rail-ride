@@ -67,13 +67,14 @@ export class Folk{
   for(let a=0,z=Math.round((i===13?7:4)*this.k);a<z;a++){const p=this.person({pilgrim:false});p.hand=null;p.props=p.props.filter(q=>q!=='backpack');p.state='stay';p.see=1;const D=this.door(1+(r()*6|0),r()<.5?-1:1);if(stand(p,D,null,3))P.push(p)}
   // a few come in late, from the building
   for(const p of P.filter(p=>p.state==='idle'&&!p.bench&&p.mood!=='talk'&&!p.child&&Math.abs(p.d-L.way[0][0])<30&&S.s<t.s-60).slice(0,Math.round(5*this.k)))T.late.push([p,p.d,p.x,150+r()*420]);for(const [p]of T.late){p.state='away';[p.d,p.x]=L.way.at(-1)}
-  // who gets off here
+  this.trade?.stock(T);
   return T}
  busy(){if(this.me?.inDoor)return 2;const T=this.sets.get(this.stops.i);if(!T)return 0;let b=0;for(const p of T.P){if(p.state==='board'||p.state==='alight'&&p.x>-2.5)return 2;if(p.state==='queue'&&(p.ready||Math.abs(p.d-this.door(p.coach,p.e))<9))b=1}for(const q of T.out)if(q.length)return 2;return b}
  // ---- one step of the clock
  step(dt,S){const st=this.stops,i=st.i,t=STATIONS[i];
   if(Math.abs(S.s-t.s)<1250)this.ensure(i,S);for(const [k,T]of this.sets)if(Math.abs(S.s-T.t.s)>1500)this.sets.delete(k);
   for(const T of this.sets.values())this.platform(T,dt,S,st);
+  this.trade?.step(dt,S);
   if((this.tick=(this.tick||0)+dt)>.6&&this.seatTex){this.tick=0;this.seats(this.seatTex)}
   // inside the coach the camera can visit
   for(const p of this.on){p.t=(p.t||0)+dt;if(p.coach!==this.cab)continue;if(p.state==='seated'&&p.dest<=i&&st.calls&&st.d<230&&st.d>-1&&i<=13&&!st.standing){p.state='aisle';p.path=[[0,p.z+.30],[0,p.e2=(p.z<0?-1:1)*(9.75+this.r()*.5)]];p.hold=1}this.aisle(p,dt)}}
@@ -88,7 +89,7 @@ export class Folk{
    if(q.length&&(!l||l.state!=='alight'||l.x<-2.15)){const p=q[0];if(p.coach===this.cab&&p.state==='aisle'&&Math.abs(p.z)<9.3){p.wait=(p.wait||0)+dt;if(p.wait<9)continue}q.shift();this.on.splice(this.on.indexOf(p),1);this.count.left++;p.state='alight';p.d=D+e*1.22;p.x=-.12;p.v=.7;p.th=-PI/2;const lane=mix(-3.3,-4.6,r());p.path=[[D+e*.55,-.25],[D,-.85],[D,-1.7],[D-(r()-.5)*.3,-2.75],[D+(W[0][0]>D?.8:-.8),lane],[W[0][0]+(r()-.5)*.7,lane],...W.map(a=>[a[0]+(r()-.5)*.35,a[1]])];p.ghost=4;p.mood='stand';p.bench=null;P.push(p);T.last[k]=p;continue}
    // then those waiting, one at a time
    if(!q.length&&!st.exiting&&!st.hurry&&(!l||!/board|alight/.test(l.state)||l.x<-2.6||l.state==='board'&&l.x>-.75)){const n=T.Q[k].find(p=>p.state==='queue'&&p.ready&&(!l||l!==p));if(n&&!(l&&l.state==='alight'&&l.x>-2.9)){T.Q[k].splice(T.Q[k].indexOf(n),1);T.Q[k].forEach((p,j)=>this.slot(T,p,j));n.state='board';n.ghost=9;n.path=[[D,-2.5],[D,-1.75],[D,-.85],[D+e*.5,-.3],[D+e*1.3,-.12]];T.last[k]=n}}}
-  for(const p of P){if(p.state==='gone'||p.state==='away')continue;
+  for(const p of P){if(p.state==='gone'||p.state==='away')continue;if(p.seller)this.trade.platform(p,dt,T,near);
    if(near&&p.state==='idle'&&(p.go===undefined?(p.go=r()*(p.old?1:5)):(p.go-=dt)<0)){p.state='queue';p.bench=null;p.ready=false;const q=T.Q[p.k];q.push(p);this.slot(T,p,q.length-1)}
    if(p.see&&here&&st.i===T.i&&st.state==='ACCELERATING')p.wave=1;if(p.see&&!here&&p.state==='stay'&&(p.go2=(p.go2??r()*9)-dt)<0){p.state='leave';p.wave=0;p.path=[[W[0][0]+(r()-.5)*.7,p.x>-6?p.x:-5.2],...W.map(a=>[...a])]}
    if(!here&&p.state==='queue'){p.state='idle';p.mood='stand';p.path=[]}
@@ -108,7 +109,8 @@ export class Folk{
   if(!g){p.v+=(0-p.v)*Math.min(1,dt*8);if(p.state==='queue'&&p.aim!==undefined)p.th+=ang(p.th,p.aim)*Math.min(1,dt*3)}
   p.f+=p.v*dt*4.9/p.h;p.g0+=(clamp(p.v/1.15)-p.g0)*Math.min(1,dt*7)}
  // ---- how somebody holds themselves just now
- posture(p,S){const t=S.t+p.tw,q={...pose({})},st=this.stops,s=Math.sin,w=s(t*.55)*.5+s(t*.23+2)*.5,walking=p.g0>.25,seated=p.state==='seated'||p.bench&&!p.path.length;q.sr=w*.022;q.hy=s(t*.31)*.28*s(t*.13+1);q.sp=.012*s(t*1.7)+(p.old?.17:0);q.hr=w*.03;
+ posture(p,S){const q=this.stance(p,S);if(this.trade&&(p.seller||p.deal||p.item))this.trade.pose(p,q,Math.sin,S.t+p.tw);return q}
+ stance(p,S){const t=S.t+p.tw,q={...pose({})},st=this.stops,s=Math.sin,w=s(t*.55)*.5+s(t*.23+2)*.5,walking=p.g0>.25,seated=p.state==='seated'||p.bench&&!p.path.length;q.sr=w*.022;q.hy=s(t*.31)*.28*s(t*.13+1);q.sp=.012*s(t*1.7)+(p.old?.17:0);q.hr=w*.03;
   if(p.staff){q.lp=-.35;q.lf=.9;q.lt=.5;if(/SIGNAL|ACCEL/.test(st.state)&&!p.gone){q.ro=.25;q.rp=2.0+.05*s(t*3);q.rf=.15;q.hy=0}}
   if(p.pil&&p.props.length&&!seated){q.rp=2.55;q.rf=.75;q.ro=.12;q.hy*=.3;q.hr=0}
   if(p.hand){q.rf=.06;q.rp=.03;q.ro=.13}
@@ -126,16 +128,16 @@ export class Folk{
  // ---- put the visible ones on the graphics chip
  draw(cam,S,cabin,exposure){const st=this.stops,cin=S.c?.in,V=cam.position,dir=this.dir||(this.dir=new THREE.Vector3());cam.getWorldDirection(dir);const dt=clamp(S.t-(this.pt??S.t),0,.1);this.pt=S.t;const L=[],o={},night=U.uNight.value;
   if(cin&&cabin)this.uCab.value.copy(cabin.u.uTube.value).multiplyScalar(1.15/exposure);else this.uCab.value.setRGB(...(night?[.62,.44,.24]:[.20,.19,.17]));
-  for(const T of this.sets.values()){const s0=T.t.s;for(const p of T.P){if(p.state==='away'||p.state==='gone')continue;at(s0+p.d,o);const y=p.x>-2.1?mix(PH,1.121,ss(-2.05,-1.68,p.x)):PH,X=o.x+o.rx*p.x,Y=o.y+y,Z=o.z+o.rz*p.x,a=X-V.x,b=Z-V.z,D=Math.hypot(a,Y+1-V.y,b);if(D>this.far||D<.45||D>14&&a*dir.x+b*dir.z<-6)continue;const c=Math.cos(p.th),e=Math.sin(p.th);L.push([D,p,X,Y,Z,o.tx*c+o.rx*e,o.tz*c+o.rz*e,null,ss(-1.95,-1.35,p.x)])}}
-  if(cin&&cabin){const M=this.train.cars[this.cab].matrix,v=this.v3||(this.v3=new THREE.Vector3());for(const p of this.on){if(p.coach!==this.cab)continue;v.set(p.x,F+1,p.z).applyMatrix4(M);const D=v.distanceTo(V);if(D<.62)continue;L.push([D,p,0,0,0,0,0,M,1])}}
+  for(const T of this.sets.values()){const s0=T.t.s;for(const p of T.P){if(p.state==='away'||p.state==='gone')continue;at(s0+p.d,o);const y=p.x>-2.1?mix(PH,1.121,ss(-2.05,-1.68,p.x)):PH,X=o.x+o.rx*p.x,Y=o.y+y,Z=o.z+o.rz*p.x,a=X-V.x,b=Z-V.z,D=Math.hypot(a,Y+1-V.y,b);if(D>this.far||D<.45||D>14&&a*dir.x+b*dir.z<-6)continue;const c=Math.cos(p.th),e=Math.sin(p.th);p.wx=[X,Y,Z,o.tx*c+o.rx*e,o.tz*c+o.rz*e];L.push([D,p,X,Y,Z,o.tx*c+o.rx*e,o.tz*c+o.rz*e,null,ss(-1.95,-1.35,p.x)])}}
+  if(cin&&cabin){const M=this.train.cars[this.cab].matrix,v=this.v3||(this.v3=new THREE.Vector3());for(const p of[...this.on,...(this.trade?this.trade.riders:[])]){if(p.coach!==this.cab)continue;v.set(p.x,F+1,p.z).applyMatrix4(M);const D=v.distanceTo(V);if(D<.62)continue;v.set(p.x,F,p.z).applyMatrix4(M);const vx=v.x,vy=v.y,vz=v.z;v.set(p.state==='seated'?0:Math.sin(p.th),0,p.state==='seated'?1:-Math.cos(p.th)).transformDirection(M);p.wx=[vx,vy,vz,v.x,v.z];L.push([D,p,0,0,0,0,0,M,1])}}
   L.sort((a,b)=>a[0]-b[0]);if(L.length>this.N){this.hidden=L.length-this.N;L.length=this.N}for(const q of this.all)q.count=0;
   const A=this.A,m=this.m4||(this.m4=new THREE.Matrix4()),k=1-Math.exp(-dt*6.5);
   const put=(q,row,mm)=>{const n=q.count++;q.instanceMatrix.array.set(mm.elements,n*16);q.geometry.attributes.who.array[n]=row};
-  L.forEach(([D,p,X,Y,Z,fx,fz,M,ins],row)=>{const w=this.posture(p,S),first=!p.live;p.live=1;for(const j of POSE)p.q[j]=first?w[j]:p.q[j]+(w[j]-p.q[j])*k;
-   const seat=M?.48:p.bench||.46;solve(p.q,p.g0*(1-p.q.sit),p.f,A,row*ROW*4,{seat:(seat)/p.h,head:p.head,stride:p.kind===1||p.kind===2?.86:1,prop:p.q.sit>.5?null:p.hand,holdR:!!p.hand||p.pil&&p.props.length>0});
+  this.frame=(this.frame||0)+1;L.forEach(([D,p,X,Y,Z,fx,fz,M,ins],row)=>{p.wd=D;p.seenAt=this.frame;const w=this.posture(p,S),first=!p.live;p.live=1;for(const j of POSE)p.q[j]=first?w[j]:p.q[j]+(w[j]-p.q[j])*k;
+   const seat=M?.48:p.bench||.46;solve(p.q,p.g0*(1-p.q.sit),p.f,A,row*ROW*4,{seat:(seat)/p.h,head:p.head,stride:p.kind===1||p.kind===2?.86:1,prop:p.q.sit>.5?null:p.hand,holdR:!!p.hand||!!p.item||!!p.seller||p.pil&&p.props.length>0,arm:p.seller?.25:1});
    const b=(row*ROW+COL)*4;for(let c=0;c<7;c++){A[b+c*4]=p.col[c][0];A[b+c*4+1]=p.col[c][1];A[b+c*4+2]=p.col[c][2]}A[b+3]=ins;A[b+7]=p.pt[0];A[b+11]=p.pt[1];A[b+23]=p.face;
    const G=p.g,H=p.h;if(M){const c=Math.cos(p.th),e=Math.sin(p.th),th=p.state==='seated'?0:Math.atan2(e,-c),C=Math.cos(th),E=Math.sin(th);m.set(C*G,0,E*G,p.x,0,H,0,F,-E*G,0,C*G,p.z-(p.state==='seated'?.02:0),0,0,0,1).premultiply(M)}else m.set(fz*G,0,fx*G,X,0,H,0,Y,-fx*G,0,fz*G,Z,0,0,0,1);
-   put((D<this.nearD?this.near:this.farM)[p.kind],row,m);if(D<70){for(const n of p.props)if(!(p.q.sit>.5&&n==='backpack'))put(this.prop[n],row,m);if(p.hand&&p.q.sit<.5)put(this.prop[p.hand],row,m);if(D<22&&(p.mood==='phone'&&p.state==='idle'&&p.g0<.3||p.mood==='sitphone'&&p.q.sit>.5))put(this.prop.phone,row,m);if(p.staff)put(this.prop.flag,row,m)}});
+   put((D<this.nearD?this.near:this.farM)[p.kind],row,m);if(D<70){for(const n of p.props)if(!(p.q.sit>.5&&n==='backpack'))put(this.prop[n],row,m);if(p.hand&&p.q.sit<.5)put(this.prop[p.hand],row,m);if(D<22&&(p.mood==='phone'&&p.state==='idle'&&p.g0<.3||p.mood==='sitphone'&&p.q.sit>.5))put(this.prop.phone,row,m);if(p.staff)put(this.prop.flag,row,m);if(this.trade&&D<34)for(const n of this.trade.extras(p))put(this.prop[n],row,m)}});
   this.tex.needsUpdate=true;for(const q of this.all)if(q.count){for(const a of[q.instanceMatrix,q.geometry.attributes.who]){a.clearUpdateRanges();a.addUpdateRange(0,q.count*a.itemSize);a.needsUpdate=true}}}
  // who sits where, for the windows seen from outside: one texel a seat, shirt colour, and skin shade in alpha
  seats(t){const a=t.image.data;a.fill(0);for(const p of this.on){if(p.state!=='seated')continue;const k=(p.coach*SEATS+p.seat)*4,c=p.col[1],q=v=>Math.round(255*Math.sqrt(v));a[k]=q(c[0]);a[k+1]=q(c[1]);a[k+2]=q(c[2]);a[k+3]=p.old?120:255}t.needsUpdate=true}

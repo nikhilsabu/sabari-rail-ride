@@ -90,3 +90,6 @@ Not yet: the people seen through coach windows from outside are still painted sh
 
 ## Phase 7 status: done
 Walk around (`js/walk.js`): platforms, open coach doorways, all six coaches, any free seat and the benches. The windows now show the passengers who really sit there. Test: 80,000 random steps with no forbidden place reached and 231 door crossings. Known limits: every coach has the same sleeper-class interior, including the two AC coaches; going from coach to coach uses a short fade; footbridge, platform 2 and the inside of station buildings are not open.
+
+## Phase 8 status: done
+Tea and snack sellers (`js/trade.js`) on all 14 platforms and in the coach being visited, a stall keeper at Kalady, 11 items, passengers who buy for themselves, and a menu for the visitor with play money. Test: 12 platform sales in 150 seconds and 27 coach sales in 15 minutes. The Malayalam calls are shown as labels while walking; recorded voices belong to phase 9 and must be licensed or original. Known limits: only the coach being visited is served; the sellers stay on the train.

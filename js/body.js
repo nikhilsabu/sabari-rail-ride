@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {std,canvas,tex} from './mat.js';
 import {ss,mix,clamp,rng} from './route.js';
 export const HIPS=0,CHEST=1,HEAD=2,AL=3,FL=4,AR=5,FR=6,TL=7,SL=8,KL=9,TR=10,SR=11,KR=12,PROP=13,NB=14,ROW=52,COL=42;
-const SKIN=0,TOP=1,LOW=2,HAIR=3,SHOE=4,DRAPE=5,BAG=6;
+const SKIN=0,TOP=1,LOW=2,HAIR=3,SHOE=4,DRAPE=5,BAG=6,PAPER=7,STEEL=8,FRY=9,VADA=10;        // the last four have colours of their own
 const J=[[0,.93,0],[0,1.06,0],[0,1.47,0],[.185,1.385,0],[.205,1.11,0],[-.185,1.385,0],[-.205,1.11,0],[.09,.90,0],[.09,.49,0],[.09,.08,0],[-.09,.90,0],[-.09,.49,0],[-.09,.08,0],[0,0,0]];
 // ---- which joints move a point
 const torsoW=y=>{const t=ss(.94,1.10,y),n=ss(1.45,1.53,y);return[[HIPS,1-t],[CHEST,t*(1-n)],[HEAD,t*n]]};
@@ -73,6 +73,12 @@ function props(){const m=mergeGeometries,cyl=(r0,r1,h,x,y,z,n=14)=>new THREE.Cyl
   phone:solid(box(.012,.145,.072,.188,.735,.052),SHOE,FL),
   irumudi:m([solid(rr(.23,.17,.36,0,1.79,0,.7),BAG,HEAD),solid(rr(.15,.14,.16,0,1.78,.20,.8),BAG,HEAD),solid(rr(.15,.14,.16,0,1.78,-.20,.8),BAG,HEAD)]),
   cap:m([solid(cyl(.099,.086,.065,0,1.700,-.004,20).scale(1,1,1.1),BAG,HEAD),solid(cyl(.088,.088,.010,0,1.668,.075,18).scale(1,1,1),SHOE,HEAD)]),
+  kettle:m([solid(new THREE.SphereGeometry(.115,18,12).scale(1,.92,1).translate(0,-.33,0),STEEL,PROP),solid(cyl(.105,.105,.02,0,-.43,0,18),STEEL,PROP),solid(cyl(.05,.075,.05,0,-.225,0,16),STEEL,PROP),solid(new THREE.SphereGeometry(.016,8,6).translate(0,-.19,0),SHOE,PROP),solid(new THREE.CylinderGeometry(.012,.024,.17,10).rotateX(.85).translate(0,-.30,.155),STEEL,PROP),solid(new THREE.TorusGeometry(.115,.008,6,20,Math.PI).rotateY(Math.PI/2).scale(1,1.9,1).translate(0,-.24,0),SHOE,PROP)]),
+  cups:m([solid(cyl(.034,.026,.20,.200,.76,.055,14),PAPER,FL),...[0,1,2,3,4,5].map(k=>solid(cyl(.036,.036,.004,.200,.69+k*.032,.055,14),PAPER,FL))]),
+  flask:m([solid(cyl(.055,.055,.26,.235,.86,-.02,16),BAG,HIPS),solid(cyl(.042,.050,.05,.235,1.01,-.02,14),STEEL,HIPS),solid(new THREE.TorusGeometry(.27,.008,6,30).scale(.72,1.05,1).rotateZ(.62).translate(.02,1.19,0),SHOE,CHEST)]),
+  tray:m([solid(box(.52,.025,.36,0,1.00,.34),VADA,CHEST),...[[.52,.012,0,.165],[.52,.012,0,-.165]].map(([w,d,x,z])=>solid(box(w,.06,d,x,1.03,.34+z),VADA,CHEST)),...[-.255,.255].map(x=>solid(box(.012,.06,.34,x,1.03,.34),VADA,CHEST)),...[0,1,2,3,4,5,6].flatMap(i=>[0,1,2].map(j=>solid(new THREE.SphereGeometry(.030,8,6).scale(i<3?1:1.0,.62,i<3?1.55:1).translate(-.21+i*.07,1.035+((i+j)%2)*.012,.24+j*.095),i<3?FRY:VADA,CHEST))),...[-1,1].map(s=>solid(new THREE.CylinderGeometry(.007,.007,.52,6).rotateX(-.92).rotateZ(-s*.18).translate(s*.17,1.19,.205),SHOE,CHEST))]),
+  cup:solid(cyl(.034,.026,.078,-.205,.735,.058,14),PAPER,FR),handcup:solid(cyl(.034,.026,.078,.205,.735,.058,14),PAPER,FL),
+  bite:solid(new THREE.SphereGeometry(.032,10,8).scale(.8,1.4,.7).translate(-.205,.735,.055),FRY,FR),
   flag:m([solid(cyl(.007,.007,.52,-.207,.66,.02,6),SKIN,FR),solid(box(.004,.24,.34,-.207,.56,.20),DRAPE,FR)])}}
 // ---- faces: eyes, brows, lips, moustache; six of them on one sheet
 function faces(){const [c,g]=canvas(768,512),r=rng(4);for(let i=0;i<6;i++){g.save();g.translate((i%3)*256,(i/3|0)*256);const X=128,man=i<3||i===5;
@@ -90,7 +96,7 @@ mat4 skin4(){int y=int(who+.5);mat4 m=jm(jt.x,y)*wt.x;if(wt.y>0.)m+=jm(jt.y,y)*w
 const FACE=faces;
 export function makeMaterial(pose,uCab){const face=FACE();
  const m=std({color:'#fff',roughness:.78,side:THREE.DoubleSide,userData:{sk:'folk'}},s=>{s.uniforms.tPose=pose;s.uniforms.tFace={value:face};s.uniforms.uCab=uCab;
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+HEADV).replace('#include <beginnormal_vertex>',`mat4 sk=skin4();vec3 objectNormal=mat3(sk)*normal;int wy=int(who+.5);vec4 cc=texelFetch(tPose,ivec2(${COL}+int(kind.x+.5),wy),0),dr=texelFetch(tPose,ivec2(${COL+5},wy),0),sd=texelFetch(tPose,ivec2(${COL},wy),0);vTint=cc.rgb;vBor=dr.rgb;vPick=vec4(kind.x,cc.a,dr.a,kind.y);vBind=position;vInf=vec3(sd.a,0.,0.);`).replace('#include <begin_vertex>','vec3 transformed=(sk*vec4(position,1.)).xyz;');
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+HEADV).replace('#include <beginnormal_vertex>',`mat4 sk=skin4();vec3 objectNormal=mat3(sk)*normal;int wy=int(who+.5);vec4 cc=kind.x>6.5?vec4(kind.x<7.5?vec3(.80,.76,.66):kind.x<8.5?vec3(.52,.54,.55):kind.x<9.5?vec3(.58,.27,.05):vec3(.27,.11,.035),0.):texelFetch(tPose,ivec2(${COL}+int(kind.x+.5),wy),0),dr=texelFetch(tPose,ivec2(${COL+5},wy),0),sd=texelFetch(tPose,ivec2(${COL},wy),0);vTint=cc.rgb;vBor=dr.rgb;vPick=vec4(kind.x,cc.a,dr.a,kind.y);vBind=position;vInf=vec3(sd.a,0.,0.);`).replace('#include <begin_vertex>','vec3 transformed=(sk*vec4(position,1.)).xyz;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBind,vTint,vBor;varying vec4 vPick;varying vec3 vInf;uniform sampler2D tFace;uniform vec3 uCab;').replace('#include <color_fragment>',`#include <color_fragment>
    {vec3 c=vTint;int k=int(vPick.x+.5),pt=int(vPick.y+.5);float a=atan(vBind.z,vBind.x),fine=smoothstep(26.,9.,distance(vFogW,cameraPosition));vec2 q=vec2(a*.17,vBind.y);
    if(k==${SKIN}){c*=.92+.14*wN(vBind.xy*60.);if(vBind.y>1.485&&vBind.z>.022&&abs(vBind.x)<.078){vec2 u=vec2(vBind.x/.164+.5,(vBind.y-1.483)/.240);float f=floor(vPick.z+.5);vec4 t=texture2D(tFace,vec2((mod(f,3.)+clamp(u.x,.01,.99))/3.,1.-(floor(f/3.)+1.-clamp(u.y,.01,.99))/2.));c=mix(c,t.rgb,t.a*smoothstep(.022,.045,vBind.z));}}
@@ -100,15 +106,15 @@ export function makeMaterial(pose,uCab){const face=FACE();
      if(k==${TOP}&&pt<3&&vBind.z>.05&&vBind.y>.86)c*=1.-.35*fine*smoothstep(.0045,.0015,abs(vBind.x));}
     else c=mix(c,c*.62+vec3(.22,.15,.03),smoothstep(.72,.60,abs(fract(vBind.y*9.)-.5)*0.+1.)*0.);}
    diffuseColor.rgb=c*mix(.7,1.,vPick.w);}`).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-   {int k=int(vPick.x+.5);if(k==${SKIN})roughnessFactor=.55;else if(k==${HAIR})roughnessFactor=.42;else if(k==${SHOE}||k==${BAG})roughnessFactor=.5;}`).replace('#include <aomap_fragment>',`#include <aomap_fragment>
+   {int k=int(vPick.x+.5);if(k==${SKIN})roughnessFactor=.55;else if(k==${HAIR})roughnessFactor=.42;else if(k==${SHOE}||k==${BAG})roughnessFactor=.5;else if(k==${STEEL})roughnessFactor=.26;}`).replace('#include <aomap_fragment>',`#include <aomap_fragment>
    {float i=vInf.x;if(i>0.){float up=inverseTransformDirection(normal,viewMatrix).y;reflectedLight.directDiffuse*=1.-i;reflectedLight.directSpecular*=1.-i;reflectedLight.indirectSpecular*=1.-i*.8;reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,diffuseColor.rgb*uCab*(.50+.42*up),i);}}`)});
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{s.uniforms.tPose=pose;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+HEADV.replace(/varying [^;]+;/g,'')).replace('#include <begin_vertex>','vec3 transformed=(skin4()*vec4(position,1.)).xyz;')};d.customProgramCacheKey=()=>'folkdepth';
  return{m,d}}
-export const OUTFITS=['shirt','mundu','saree','churidar'],PROPS=['backpack','trolley','duffel','sidebag','phone','irumudi','cap','flag'];
+export const OUTFITS=['shirt','mundu','saree','churidar'],PROPS=['backpack','trolley','duffel','sidebag','phone','irumudi','cap','flag','kettle','cups','flask','tray','cup','handcup','bite'];
 export function shapes(light){return{near:OUTFITS.map(k=>outfit(k,!light)),far:OUTFITS.map(k=>outfit(k,false)),props:props()}}
 
 // ---- poses: angles in radians. p = forward, o = outward, t = twist, f = bend
-export const POSE=['sp','sy','sr','hp','hy','hr','lp','lo','lt','lf','rp','ro','rt','rf','tl','tr','ol','or','kl','kr','sit','ry'];
+export const POSE=['sp','sy','sr','hp','hy','hr','lp','lo','lt','lf','rp','ro','rt','rf','tl','tr','ol','or','kl','kr','sit','ry','pt'];
 const P0={};for(const k of POSE)P0[k]=0;P0.lo=P0.ro=.09;P0.lf=P0.rf=.22;P0.lp=P0.rp=.02;
 export const pose=o=>({...P0,...o});
 const mul=(A,B)=>{const o=new Array(12);for(let r=0;r<3;r++){const a=A[r*4],b=A[r*4+1],c=A[r*4+2],d=A[r*4+3];for(let k=0;k<4;k++)o[r*4+k]=a*B[k]+b*B[4+k]+c*B[8+k]+(k===3?d:0)}return o};
@@ -124,5 +130,5 @@ export function solve(q,g,f,A,at,o){const s=Math.sin(f),c=Math.cos(f),amp=.40*g*
  const aS=g*(o.arm??1),armL=mul(chest,joint(J[3],-(q.lp-.42*aS*s),q.lt,q.lo)),foreL=mul(armL,joint(J[4],-(q.lf+.22*aS*Math.max(0,-s)),0,0)),armR=mul(chest,joint(J[5],-(q.rp+.42*aS*s*(o.holdR?0:1)),q.rt,-q.ro)),foreR=mul(armR,joint(J[6],-(q.rf+.22*aS*Math.max(0,s)*(o.holdR?0:1)),0,0));
  const leg=(j,a,k,ou)=>{const t=mul(hip,joint(J[j],-a,0,ou)),h=mul(t,joint(J[j+1],k,0,0));return[t,h,mul(h,joint(J[j+2],mix(clamp(a-k,-.7,.35),a-k,q.sit),0,-ou))]};
  const L=leg(7,tl,kl,q.ol),R=leg(10,tr,kr,-q.or);
- let prop=[1,0,0,0,0,1,0,0,0,0,1,0];if(o.prop==='duffel'){const h=pt(foreR,-.207,.76,.01);prop=[1,0,0,h[0]-.0,0,1,0,h[1],0,0,1,h[2]]}else if(o.prop==='trolley'){const w=Math.min(1,g*1.4),h=pt(foreR,-.207,.76,.01),t=.62*w,a=Math.cos(t),b=Math.sin(t),px=h[0]-.03,py=mix(0,h[1]-(.97*a-.08*b),w),pz=mix(.06,h[2]-(-.97*b-.08*a),w);prop=[1,0,0,px,0,a,b,Math.max(0,py)+.06*w,0,-b,a,pz]}
+ let prop=[1,0,0,0,0,1,0,0,0,0,1,0];if(o.prop==='duffel'||o.prop==='kettle'){const h=pt(foreR,-.207,.76,.01),a=Math.cos(q.pt),b=Math.sin(q.pt);prop=[1,0,0,h[0],0,a,-b,h[1],0,b,a,h[2]]}else if(o.prop==='trolley'){const w=Math.min(1,g*1.4),h=pt(foreR,-.207,.76,.01),t=.62*w,a=Math.cos(t),b=Math.sin(t),px=h[0]-.03,py=mix(0,h[1]-(.97*a-.08*b),w),pz=mix(.06,h[2]-(-.97*b-.08*a),w);prop=[1,0,0,px,0,a,b,Math.max(0,py)+.06*w,0,-b,a,pz]}
  [hip,chest,head,armL,foreL,armR,foreR,...L,...R,prop].forEach((M,i)=>{for(let k=0;k<12;k++)A[at+i*12+k]=M[k]});return hy}
