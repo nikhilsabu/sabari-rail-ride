@@ -5,6 +5,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
+import {Q,choose,resumeAt} from './quality.js';
 import {U,HAZE} from './mat.js';
 import * as R from './route.js';
 import {STATIONS,START,END,place,at,clamp,mix,ss,land} from './route.js';
@@ -18,7 +19,7 @@ import {buildWorld} from './world.js';
 import {buildBelt,buildLineside} from './belt.js';
 const $=i=>document.getElementById(i),tick=()=>new Promise(r=>setTimeout(r,20));
 const bar=(p,t)=>{$('loadbar').style.width=p+'%';if(t)$('loadmsg').textContent=t;return tick()};
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,small=Math.min(innerWidth,innerHeight)<600||/Mobi|Android/i.test(navigator.userAgent);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,small=!!Q.lite;
 
 const SKY=`${HAZE} uniform vec3 uZen,uCloudA,uCloudB;uniform float uCover,uDisk,uNight,uClear;varying vec3 vD;
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -59,7 +60,7 @@ async function start(){
  const sky=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),skyM);sky.frustumCulled=false;sky.renderOrder=-1;scene.add(sky);
  const envScene=new THREE.Scene(),es=new THREE.Mesh(new THREE.SphereGeometry(50,32,24),new THREE.ShaderMaterial({uniforms:skyM.uniforms,vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:SKY.replace(/gl_FragColor=vec4\(c,1\.-.*?\);\}/,'gl_FragColor=vec4(c,1.);}').replace('gl_FragColor=vec4(c,1.);','if(d.y<0.)c=mix(hz,vec3(.07,.085,.03)*(uSunCol*.35+uHaze),smoothstep(0.,-.12,d.y));gl_FragColor=vec4(min(c,vec3(18.)),1.);'),side:THREE.BackSide}));envScene.add(es);
  const pm=new THREE.PMREMGenerator(renderer);let env;
- const sun=new THREE.DirectionalLight('#fff',5);sun.castShadow=true;const SH=small?1024:4096;sun.shadow.mapSize.set(SH,SH);const sc=sun.shadow.camera,SR=115;sc.left=sc.bottom=-SR;sc.right=sc.top=SR;sc.near=10;sc.far=900;sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;sun.shadow.radius=2.2;scene.add(sun,sun.target);
+ const sun=new THREE.DirectionalLight('#fff',5);sun.castShadow=true;const SH=Q.shadow;sun.shadow.mapSize.set(SH,SH);const sc=sun.shadow.camera,SR=115;sc.left=sc.bottom=-SR;sc.right=sc.top=SR;sc.near=10;sc.far=900;sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;sun.shadow.radius=2.2;scene.add(sun,sun.target);
 
  await bar(12,'Painting ballast, laterite and leaves');
  await Promise.race([Promise.all(['700 40px "Anek Malayalam"','700 40px "Anek Latin"','700 40px "Anek Devanagari"'].map((f,i)=>document.fonts.load(f,['കാലടി','KALADY','कालडी'][i]))),new Promise(r=>setTimeout(r,3500))]).catch(()=>{});
@@ -70,13 +71,13 @@ async function start(){
  const fx=new THREE.Scene(),rain=buildRain(fx,small);
  // picture finish
  const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false}),comp=new EffectComposer(renderer,rt),view=new ScenePass(scene,camera),air=new AirPass(renderer,camera,train.spot,view.rt,small),lens=new LensPass(view.rt,camera,air.map,small);comp.addPass(view);air.fx=fx;comp.addPass(air);const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.16,.7,1.05);// selective: the scene stores "does this pixel glow" in alpha, and only those pixels reach the blur
- bloom.materialHighPassFilter.fragmentShader='uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 t=texture2D(tDiffuse,vUv);gl_FragColor=vec4(min(t.rgb,vec3(14.))*clamp(1.-t.a,0.,1.),1.);}';comp.addPass(bloom);lens.m.uLen.value=TRAIN;comp.addPass(lens);comp.addPass(new OutputPass());const dis=new DissolvePass();comp.addPass(dis);
+ bloom.materialHighPassFilter.fragmentShader='uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 t=texture2D(tDiffuse,vUv);gl_FragColor=vec4(min(t.rgb,vec3(14.))*clamp(1.-t.a,0.,1.),1.);}';comp.addPass(bloom);lens.m.uLen.value=TRAIN;lens.enabled=!!Q.lens;comp.addPass(lens);comp.addPass(new OutputPass());const dis=new DissolvePass();comp.addPass(dis);
  const grade=new ShaderPass(GRADE);comp.addPass(grade);
 
  const night=buildNight(scene,world,train,line,small),spray=buildSpray(scene,train,small),wet=buildWet(renderer,scene,train,world.noReflect,small);world.hooks.tile=t=>wet.tag(t);
  // ---- state
  const S={wet:2,s:START+150,v:0,target:95,play:true,light:'night',yaw:0,pitch:0,zoom:1,idle:9,t:0,done:0};
- let dpr=Math.min(devicePixelRatio||1,small?1.5:1.75);
+ let dpr=Math.min(Q.dpr<1?(devicePixelRatio||1)*Q.dpr:devicePixelRatio||1,Q.small?1.2:Q.dpr<1?1:Q.dpr);
  function size(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);comp.setPixelRatio(dpr);comp.setSize(w,h);wet.size(w*dpr,h*dpr);camera.aspect=w/h;grade.uniforms.px.value.set(1/(w*dpr),1/(h*dpr));camera.updateProjectionMatrix();drawMap()}
  const dir=new THREE.Vector3();
  const envs={},lerp3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -116,6 +117,7 @@ async function start(){
  $('play').onclick=()=>play(!S.play);$('speed').oninput=e=>S.target=+e.target.value;
  $('cam').onchange=e=>{rig.set(e.target.value);S.yaw=S.pitch=0;S.zoom=1};$('light').onchange=e=>light(e.target.value);
  $('surface').onchange=e=>{S.wet=+e.target.value;light(S.light)};
+ $('quality').value=Q.name;$('quality').onchange=e=>choose(e.target.value,S.s);
  $('hide').onclick=()=>{const b=document.body.classList.toggle('bare');$('hide').textContent=b?'Show controls':'Hide controls';$('hide').setAttribute('aria-pressed',b)};
  $('jump').innerHTML=STATIONS.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');$('jump').onchange=e=>jump(+e.target.value);
  addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName)||e.target.closest?.('.st'))return;if(e.code==='Space'){e.preventDefault();play(!S.play)}const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial'}[e.code];if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
@@ -140,13 +142,13 @@ async function start(){
   if(left<2.2&&S.v<.6&&!S.done){S.done=1;S.wait=0}if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
   S.idle+=dt;if(S.idle>4&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
  function draw(dt){train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail);shot(dt);const w=S.w,c=S.c;
-  world.sleepers(c.s+(w.look<c.s?-90:40));belt.update(w.belt,w.stone);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,3);
+  world.sleepers(c.s+(w.look<c.s?-90:40));belt.update(w.belt,w.stone);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
   grade.uniforms.t.value=S.t%7;lens.d.focus.value.set(c.fn,c.ff);lens.m.uS.value=S.s;at(S.s,o);lens.m.uMove.value.set(o.tx,0,o.tz).multiplyScalar(S.s-(S.ps??S.s));if(Math.abs(S.s-(S.ps??S.s))>4)lens.fresh=true;S.ps=S.s;lens.m.amt.value=calm?0:.5*clamp(.0167/Math.max(dt,.004),.35,1.6);
   U.uWet.value=S.wet?1:0;U.uSpeed.value=S.v;rain.update(S.s,S.v,camera,w.splash,night.lamp.map(l=>l.position),dt,S.t,innerHeight*dpr);air.u.uS.value=S.s;air.u.uSpd.value=S.v;place(w.look,0,-1.15,P);air.u.uGy.value=P.y;
-  spray.update(S.s,S.v);wet.update(camera,w.mirror,w.probe,dt,(small||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!world.lite.on||++fr%2===1||rig.cutNow;comp.render(dt)}
+  spray.update(S.s,S.v);wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===1||rig.cutNow;comp.render(dt)}
  function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-prev)/1000||.016);if(!document.hidden&&prev&&n-prev<400){acc+=n-prev;nf++;if(nf===50){const ms=acc/nf;acc=nf=0;if(++tn>1){if(ms>26){if(dpr>.95){dpr=Math.max(.9,dpr*.82);size()}else if(!world.lite.on){world.lite.on=1;air.scale=Math.min(air.scale,.34);size()}else if(dpr>.62){dpr*=.85;size()}}}}}prev=n;step(dt);draw(dt);hud()}
  if(calm)$('cam').value='rear';rig.set($('cam').value);S.wet=+$('surface').value;$('speed').value=S.target;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
- await bar(66,'Planting palms');place(S.s-60,0,0,T);for(let k=0,left=1;left&&k<60;k++){left=world.stream(T.x,T.z,120);await bar(Math.min(98,66+k*1.6))}
+ await bar(66,'Planting palms');{const at0=resumeAt();if(at0>START+150&&at0<END-120)S.s=at0}place(S.s-60,0,0,T);const need=Q.lite?430:640;for(let k=0;k<40;k++){world.stream(T.x,T.z,60);await bar(Math.min(84,66+k*2));if(world.nearest()>need)break}
  S.v=S.target/3.6*.6;window.ride={rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{dpr=v;size()}};
- train.update(S.s,0);renderer.compile(scene,camera);draw(.016);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true}
+ train.update(S.s,0);await bar(88,'Preparing light and weather');if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,45000))]);draw(.016);await bar(96);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true}
 start().catch(e=>{console.error(e);$('loadmsg').textContent='The scene could not start: '+e.message});

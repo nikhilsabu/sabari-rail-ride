@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './mat.js';
 import {std,M,U,glow,litWalls,canvas,tex} from './mat.js';
+import {Q as QL} from './quality.js';
 import * as R from './route.js';
 import {rusty,sleeperMat,ballastMat,railMats,concreteSet,normalMap} from './pbr.js';
 import {N,DS,LEN,X,Y,Z,TX,TZ,BR,place,rail,railFrame,frame,land,near,rng,noise,fbm,mix,clamp,ss,STATIONS,RIVERS} from './route.js';
@@ -18,15 +19,15 @@ export function sweep(prof,s0,s1,step,uv=1,dy=null,put=place){const pos=[],nor=[
    if(i<n){const q=b+i*2;ix.push(q,q+1,q+2,q+1,q+3,q+2)}}c+=l}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(tx,2));g.setIndex(ix);return g}
 
-function palm(seed,lo){const r=rng(seed),h=8.5+r()*3.5,b=(r()-.5)*2.6,cx=t=>b*t*t,tr=[],fr=[];
- const curve=new THREE.CatmullRomCurve3([0,.25,.5,.75,1].map(t=>V(cx(t),t*h,0)));const g=new THREE.TubeGeometry(curve,lo?4:9,.17,lo?4:7);{const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1.25-.55*clamp(y/h)+(y<.6?.35:0),c=cx(clamp(y/h));p.setX(i,c+(p.getX(i)-c)*k);p.setZ(i,p.getZ(i)*k)}g.computeVertexNormals()}
- const pos=[],nor=[],uv=[],ix=[];const nF=lo?11:21;for(let f=0;f<nF;f++){const a=f*2.4+r()*.3,e=1.3-1.75*(f/nF)+r()*.15,len=4+r()*1.1,dir=V(Math.cos(a),0,Math.sin(a)),sd=V(-dir.z,0,dir.x);let q=V(b,h,0),ang=e;const S=lo?3:7;
+function palm(seed,lo){const mid=!lo&&QL.detail<1;const r=rng(seed),h=8.5+r()*3.5,b=(r()-.5)*2.6,cx=t=>b*t*t,tr=[],fr=[];
+ const curve=new THREE.CatmullRomCurve3([0,.25,.5,.75,1].map(t=>V(cx(t),t*h,0)));const g=new THREE.TubeGeometry(curve,lo?4:mid?6:9,.17,lo?4:mid?5:7);{const p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),k=1.25-.55*clamp(y/h)+(y<.6?.35:0),c=cx(clamp(y/h));p.setX(i,c+(p.getX(i)-c)*k);p.setZ(i,p.getZ(i)*k)}g.computeVertexNormals()}
+ const pos=[],nor=[],uv=[],ix=[];const nF=lo?11:mid?(QL.detail<.45?13:16):21;for(let f=0;f<nF;f++){const a=f*2.4+r()*.3,e=1.3-1.75*(f/nF)+r()*.15,len=4+r()*1.1,dir=V(Math.cos(a),0,Math.sin(a)),sd=V(-dir.z,0,dir.x);let q=V(b,h,0),ang=e;const S=lo?3:mid?4:7;
   for(let k=0;k<=S;k++){const base=pos.length/3,t=k/S,w=lo?1.25:1.05,up=V(-dir.x*Math.sin(ang),Math.cos(ang),-dir.z*Math.sin(ang));
    for(const s of[-1,0,1]){const v=q.clone().addScaledVector(sd,s*w).addScaledVector(up,s?-.42:0);pos.push(v.x,v.y,v.z);const n=up.clone().addScaledVector(sd,s*.45).add(V(0,.35,0)).normalize();nor.push(n.x,n.y,n.z);uv.push(.5+s*.5,.01+t*.98)}
    if(k<S){ix.push(base,base+1,base+3,base+1,base+4,base+3,base+1,base+2,base+4,base+2,base+5,base+4);q=q.clone().add(V(dir.x*Math.cos(ang),Math.sin(ang),dir.z*Math.cos(ang)).multiplyScalar(len/S));ang-=(.10+.055*k)*7/S}}}
  const F=new THREE.BufferGeometry();F.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));F.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));F.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));F.setIndex(ix);
  const nuts=[];for(let k=0;k<7;k++)nuts.push(new THREE.IcosahedronGeometry(.16,1).translate(b+Math.cos(k*.9)*.32,h-.32-r()*.2,Math.sin(k*.9)*.32));return[lo?g.toNonIndexed():merge([g,...nuts]),F]}
-function tree(seed,h,w,trunk,n,cs){const r=rng(seed),P=[],Nn=[],Uv=[],Co=[],ix=[],parts=[];
+function tree(seed,h,w,trunk,n,cs){if(n>34){cs*=QL.detail<1?Math.pow(QL.detail,-.46):1;n=Math.round(n*QL.detail)}const r=rng(seed),P=[],Nn=[],Uv=[],Co=[],ix=[],parts=[];
  const lumps=[];for(let k=0;k<7;k++){const a=k*2.4+r(),d=k?w*(.35+r()*.3):0;lumps.push([Math.cos(a)*d,trunk+(h-trunk)*(k?.2+r()*.6:.62),Math.sin(a)*d,w*(.4+r()*.22)])}
  parts.push(bar(V(0,-.6,0),V(0,trunk+1,0),.03*h*.6+.05,8));for(const l of lumps.slice(1))parts.push(bar(V(0,trunk*.75+r()*trunk*.25,0),V(l[0]*.9,l[1],l[2]*.9),.05+.004*h,5));
  for(let k=0;k<n;k++){const l=lumps[k%7],a=r()*6.283,c=r()*1.75-.75,s=Math.sqrt(1-Math.min(1,c*c)),R0=l[3]*(.75+r()*.35),nx=Math.cos(a)*s,nz=Math.sin(a)*s,x=l[0]+nx*R0,y=l[1]+c*R0*.8,z=l[2]+nz*R0;
@@ -36,13 +37,13 @@ function tree(seed,h,w,trunk,n,cs){const r=rng(seed),P=[],Nn=[],Uv=[],Co=[],ix=[
  const F=new THREE.BufferGeometry();F.setAttribute('position',new THREE.Float32BufferAttribute(P,3));F.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));F.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));F.setAttribute('color',new THREE.Float32BufferAttribute(Co,3));F.setIndex(ix);return[merge(parts),F]}
 function tuftG(){const P=[],Nn=[],Uv=[],ix=[];for(let k=0;k<3;k++){const a=k*1.047,b=P.length/3,c=Math.cos(a)*.62,s=Math.sin(a)*.62;P.push(-c,-.08,-s,c,-.08,s,c,.8,s,-c,.8,-s);for(let j=0;j<4;j++)Nn.push(0,1,0);Uv.push(0,0,1,0,1,1,0,1);ix.push(b,b+1,b+2,b,b+2,b+3)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setIndex(ix);return g}
 
-const lite={on:0},hooks={};const SZ=280,SEG=44,VIEW=1250;
+const lite={on:0},hooks={},hole={value:new THREE.Vector3(0,0,0)};const SZ=280,SEG=44,VIEW=QL.view;
 export function buildWorld(scene,opt){
  const tGrass=T.grass(),tSoil=T.soil(),[tGrav,bGrav]=T.gravel(),tConc=T.concrete(),tTile=T.tiles();
- const landMat=far=>std({userData:{wet:far?0:1},color:'#fff',roughness:.95,envMapIntensity:.55},s=>{s.uniforms.gT={value:tGrass};s.uniforms.sT={value:tSoil};
+ const landMat=far=>std({userData:{wet:far?0:1,sk:far?'f':'n'},color:'#fff',roughness:.95,envMapIntensity:.55},s=>{s.uniforms.gT={value:tGrass};s.uniforms.uHole=hole;s.uniforms.sT={value:tSoil};
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 kind;varying vec4 vK;varying float vNy;'+(far?'':'attribute vec2 trk;varying vec2 vTk;')).replace('#include <begin_vertex>','#include <begin_vertex>\nvK=kind;vNy=normal.y;'+(far?'':'vTk=trk;'));
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vK;varying float vNy;varying vec2 vTk;uniform sampler2D gT,sT;float lum(vec3 c){return dot(c,vec3(.35,.5,.15));}')
-  .replace('#include <color_fragment>',`${far?'if(distance(vFogW.xz,cameraPosition.xz)<960.)discard;':''}
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vK;varying float vNy;varying vec2 vTk;uniform vec3 uHole;uniform sampler2D gT,sT;float lum(vec3 c){return dot(c,vec3(.35,.5,.15));}')
+  .replace('#include <color_fragment>',`${far?'if(distance(vFogW.xz,uHole.xy)<uHole.z)discard;':''}
    vec2 w=vFogW.xz;float dd=distance(vFogW,cameraPosition);
    vec3 ga=texture2D(gT,w*.21).rgb,gb=texture2D(gT,mat2(.8,.6,-.6,.8)*w*.047).rgb,gc=texture2D(gT,w*.0063).rgb;
    vec3 gr=mix(ga,gb,.35+.4*smoothstep(30.,160.,dd))*(1.25+lum(gc)*8.);
@@ -65,7 +66,7 @@ export function buildWorld(scene,opt){
  const kind=(o,ny,x,z,far)=>{const d=Math.abs(o.d);let soil=ss(.86,.62,ny)*.9+(d<11?ss(11,6.5,d)*.85:0);if(o.riv<9&&o.riv>-30)soil=Math.max(soil,ss(9,3,o.riv));soil+=Math.max(0,noise(x*.02,z*.02)-.72)*1.1;
   return[clamp(soil),o.pad,far?1:ss(60,190,d)*.9*(1-o.pad),o.riv<2?1:0]};
  // distant land, one coarse sheet
- {let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<N;i++){a=Math.min(a,X[i]);b=Math.max(b,X[i]);c=Math.min(c,Z[i]);d=Math.max(d,Z[i])}a-=3800;b+=6500;c-=4200;d+=4200;const S=62,nx=(b-a)/S|0,nz=(d-c)/S|0,P=new Float32Array((nx+1)*(nz+1)*3),K=new Float32Array((nx+1)*(nz+1)*4),ix=[],o={};let q=0;
+ {let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<N;i++){a=Math.min(a,X[i]);b=Math.max(b,X[i]);c=Math.min(c,Z[i]);d=Math.max(d,Z[i])}a-=3800;b+=6500;c-=4200;d+=4200;const S=QL.far,nx=(b-a)/S|0,nz=(d-c)/S|0,P=new Float32Array((nx+1)*(nz+1)*3),K=new Float32Array((nx+1)*(nz+1)*4),ix=[],o={};let q=0;
   for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=a+i*S,z=c+j*S;land(x,z,[],o);P.set([x,o.h+7*noise(x*.05,z*.05),z],q*3);K.set([0,0,1,0],q*4);q++;if(i<nx&&j<nz){const v=j*(nx+1)+i;ix.push(v,v+nx+1,v+1,v+1,v+nx+1,v+nx+2)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('kind',new THREE.BufferAttribute(K,4));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,lf);m.frustumCulled=false;scene.add(m)}
 
@@ -88,7 +89,7 @@ export function buildWorld(scene,opt){
   const hAt=(x,z)=>{const u=clamp((x-x0)/st,0,SEG-.001),v=clamp((z-z0)/st,0,SEG-.001),i=u|0,j=v|0,a=u-i,b=v-j,k=(j+1)*W+i+1;return a+b<1?H[k]+(H[k+1]-H[k])*a+(H[k+W]-H[k])*b:H[k+W+1]+(H[k+W]-H[k+W+1])*(1-a)+(H[k+1]-H[k+W+1])*(1-b)};
   const oAt=(x,z)=>O[(Math.round((z-z0)/st)+1)*W+Math.round((x-x0)/st)+1];
   const lists=SP.map(()=>[]),grass=[],homes=[];
-  const step=opt.dense?8.5:12;
+  const step=QL.step;
   for(let a=0;a<SZ;a+=step)for(let b=0;b<SZ;b+=step){const x=x0+a+r()*step,z=z0+b+r()*step;if(x>=x0+SZ||z>=z0+SZ)continue;const o=oAt(x,z),d=Math.abs(o.d),hl=R.highland(x,z),dens=fbm(x*.011+9,z*.011,3);
    if(o.riv<10||o.pad>.25&&!(o.pad<.7&&r()<.12))continue;if(d<(o.d<0?13:17))continue;const s=o.i*DS;let sd=1e9;if(o.i>=0)for(const t of STATIONS)sd=Math.min(sd,Math.abs(t.s-s));if(sd<115&&o.d<0&&d<44)continue;
    const keep=(d<62?.22:d<70?.55:d<200?.8:d<500?.50:.3)*ss(.26,.5,dens+(d>200?.2:0));
@@ -96,7 +97,7 @@ export function buildWorld(scene,opt){
    if(r()>keep){if(d<90&&r()<.35)lists[5].push([x,hAt(x,z)-.1,z,r()*6.3,.6+r()*.9]);continue}
    const y=hAt(x,z)-.15,pp=mix(.55,.16,hl)*(d>250?.6:1),k=r()<pp?(r()<.5?0:1):r()<.42?3:r()<.55?2:4;lists[k].push([x,y,z,r()*6.3,(k<2?.85:.75)+r()*.45,(r()-.5)*.08,(r()-.5)*.08])}
   for(const h of homes)for(const l of lists)for(let k=l.length-1;k>=0;k--)if(Math.hypot(l[k][0]-h[0],l[k][2]-h[2])<8)l.splice(k,1);
-  for(const i of c)if(X[i]>=x0-20&&X[i]<x0+SZ+20&&Z[i]>=z0-20&&Z[i]<z0+SZ+20)for(let k=0;k<(opt.dense?95:34);k++){const sd=r()<.5?-1:1,l=5+r()*r()*34,x=X[i]-TZ[i]*l*sd+TX[i]*r()*6,z=Z[i]+TX[i]*l*sd+TZ[i]*r()*6;if(x<x0||z<z0||x>=x0+SZ||z>=z0+SZ)continue;const o=oAt(x,z);if(o.riv<5||o.pad>.4)continue;if(sd<0&&STATIONS.some(t=>Math.abs(t.s-i*DS)<104)&&l<30)continue;if(l<8&&r()<.45)continue;grass.push([x,hAt(x,z),z,r()*6.3,(l<8?.35:.5)+r()*.65])}
+  for(const i of c)if(X[i]>=x0-20&&X[i]<x0+SZ+20&&Z[i]>=z0-20&&Z[i]<z0+SZ+20)for(let k=0;k<QL.tuft;k++){const sd=r()<.5?-1:1,l=5+r()*r()*34,x=X[i]-TZ[i]*l*sd+TX[i]*r()*6,z=Z[i]+TX[i]*l*sd+TZ[i]*r()*6;if(x<x0||z<z0||x>=x0+SZ||z>=z0+SZ)continue;const o=oAt(x,z);if(o.riv<5||o.pad>.4)continue;if(sd<0&&STATIONS.some(t=>Math.abs(t.s-i*DS)<104)&&l<30)continue;if(l<8&&r()<.45)continue;grass.push([x,hAt(x,z),z,r()*6.3,(l<8?.35:.5)+r()*.65])}
   const hi=[],lo=[];SP.forEach((s,k)=>{if(!lists[k].length)return;const a=[inst(s[0],s[2],lists[k],true,root),inst(s[1],s[3],lists[k],true,root,()=>new THREE.Color().setHSL(.2+r()*.09,.25,.78+r()*.2))];for(const q of a)q.userData.nr=true;hi.push(...a);
    a.forEach((I,j)=>{const L=new THREE.InstancedMesh(s[4][j],I.material,1);L.count=I.count;L.instanceMatrix=I.instanceMatrix;L.instanceColor=I.instanceColor;L.receiveShadow=true;L.boundingSphere=I.boundingSphere;L.userData.refl=2;root.add(L);lo.push(L)})});
   const gm=inst(tg,mT,grass,false,root,()=>new THREE.Color().setHSL(.15+r()*.13,.3,.55+r()*.35));
@@ -106,8 +107,9 @@ export function buildWorld(scene,opt){
  function stream(px,pz,budget){const a=Math.floor((px-VIEW)/SZ),b=Math.floor((px+VIEW)/SZ),c=Math.floor((pz-VIEW)/SZ),d=Math.floor((pz+VIEW)/SZ),want=[];
   for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){const D=Math.hypot((i+.5)*SZ-px,(j+.5)*SZ-pz);if(D<VIEW&&!tiles.has(i+','+j))want.push([D,i,j])}
   want.sort((p,q)=>p[0]-q[0]);const t0=performance.now();let n=0;for(const [,i,j]of want){const t=make(i,j);tiles.set(i+','+j,t);scene.add(t);t.userData.nr=undefined;hooks.tile&&hooks.tile(t);n++;if(performance.now()-t0>budget)break}
-  for(const [k,t]of tiles){const D=Math.hypot(t.userData.x-px,t.userData.z-pz);if(D>VIEW+260){drop(t);tiles.delete(k)}else{const u=t.userData;if(u.gm)u.gm.visible=D<(lite.on?230:400);const nr=D<(lite.on?170:opt.dense?235:190);if(u.nr!==nr){u.nr=nr;for(const m of u.hi)m.visible=nr;for(const m of u.lo)nr?m.layers.disable(0):m.layers.enable(0)}}}
-  return want.length-n}
+  {let m=VIEW;if(want.length>n)m=want[n][0];hole.value.set(px,pz,Math.max(0,Math.min(m,VIEW)-SZ*.76))}
+  for(const [k,t]of tiles){const D=Math.hypot(t.userData.x-px,t.userData.z-pz);if(D>VIEW+260){drop(t);tiles.delete(k)}else{const u=t.userData;if(u.gm)u.gm.visible=D<(QL.name==='high'?(lite.on?230:400):lite.on?150:230);const nr=D<(lite.on?Math.min(90,QL.near):QL.near);if(u.nr!==nr){u.nr=nr;for(const m of u.hi)m.visible=nr;for(const m of u.lo)nr?m.layers.disable(0):m.layers.enable(0)}}}
+  last=want.length>n?want[n][0]:1e9;return want.length-n}let last=0;
 
  let riverM;
  // ---- permanent way
@@ -120,7 +122,7 @@ export function buildWorld(scene,opt){
   const wire=(x,y,w)=>[[x-w,y],[x+w,y],[x+w,y+w*2],[x-w,y+w*2],[x-w,y]];const wm=wireM;
   add(sweep(wire(0,5.6,.011),s,e,6),wm);add(sweep(wire(0,7.05,.012),s,e,6,1,sag),wm)}
  const slG=(()=>{const g=new THREE.BoxGeometry(2.5,.2,.27,10,1,2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),t=Math.max(0,1-Math.abs(x)/.62);if(p.getY(i)>0){p.setZ(i,p.getZ(i)*.84);p.setY(i,.1-.035*Math.min(1,t*2))}}g.translate(0,-.262,0);g.computeVertexNormals();return g})(),
-  clG=merge([-.8,.8].flatMap(x=>[box(.34,.022,.19,x,-.158,0),...[-1,1].flatMap(s=>[box(.05,.05,.13,x+s*.125,-.13,0),new THREE.TorusGeometry(.035,.011,6,10,Math.PI*1.5).rotateY(Math.PI/2).translate(x+s*.105,-.118,.035),new THREE.TorusGeometry(.035,.011,6,10,Math.PI*1.5).rotateY(Math.PI/2).translate(x+s*.105,-.118,-.035)])])),CL=new THREE.InstancedMesh(clG,rusty({color:'#4d4742',roughness:.6,metalness:.7},.72,3),opt.dense?420:220),SL=new THREE.InstancedMesh(slG,sleeperMat(),opt.dense?900:560);for(const q of[SL,CL]){q.userData.nr=true;q.receiveShadow=true;q.frustumCulled=false;scene.add(q)}const slC=new THREE.Color();let slS=-1e9;
+  clG=merge([-.8,.8].flatMap(x=>[box(.34,.022,.19,x,-.158,0),...[-1,1].flatMap(s=>[box(.05,.05,.13,x+s*.125,-.13,0),new THREE.TorusGeometry(.035,.011,6,10,Math.PI*1.5).rotateY(Math.PI/2).translate(x+s*.105,-.118,.035),new THREE.TorusGeometry(.035,.011,6,10,Math.PI*1.5).rotateY(Math.PI/2).translate(x+s*.105,-.118,-.035)])])),CL=new THREE.InstancedMesh(clG,rusty({color:'#4d4742',roughness:.6,metalness:.7},.72,3),QL.lite?170:420),SL=new THREE.InstancedMesh(slG,sleeperMat(),QL.lite?600:900);for(const q of[SL,CL]){q.userData.nr=true;q.receiveShadow=true;q.frustumCulled=false;scene.add(q)}const slC=new THREE.Color();let slS=-1e9;
  function sleepers(s){if(Math.abs(s-slS)<40)return;slS=s;const a=Math.floor((s-230)/.62);for(let i=0;i<SL.count;i++){railFrame(clamp((a+i)*.62,1,LEN-8),0,0,mtx);SL.setMatrixAt(i,mtx);if(i<CL.count)CL.setMatrixAt(i,mtx);const u=noise((a+i)*.71,3.7),v=noise((a+i)*.13,9.1);SL.setColorAt(i,slC.setHSL(.075+.03*u,.10+.12*v,.60+.34*u))}SL.instanceMatrix.needsUpdate=CL.instanceMatrix.needsUpdate=SL.instanceColor.needsUpdate=true}
  // overhead line masts on the left
  {const P=[],steelM=rusty({color:'#9a9c99',roughness:.48,metalness:.75},.34,.5),g=merge([box(.24,8.6,.05,-2.95,3.1,-.12),box(.24,8.6,.05,-2.95,3.1,.12),box(.04,8.6,.24,-2.95,3.1,0),box(.7,.5,.7,-2.95,-1,0),bar(V(-2.9,6.9,0),V(0,7.05,0),.035),bar(V(-2.9,5.75,0),V(-.55,6.95,0),.035),bar(V(-2.5,5.95,0),V(.25,5.75,0),.022),bar(V(.25,5.75,0),V(0,5.62,0),.015)]);
@@ -157,5 +159,5 @@ export function buildWorld(scene,opt){
   for(const q of[s-90,s+20]){frame(Math.max(6,q),-5.9,.86,mtx);const p=add2(merge([box(4.5,2.12,.12,0,2.5,-.07),box(.2,3.5,.2,-1.9,1.75,-.14),box(.2,3.5,.2,1.9,1.75,-.14)]),post);p.applyMatrix4(mtx);const f=add2(new THREE.PlaneGeometry(4.4,2.06).translate(0,2.5,.01),bm,false);f.applyMatrix4(mtx)}
  });
  const tileAt=(x,z)=>tiles.get(Math.floor(x/SZ)+','+Math.floor(z/SZ));
- return{lampPos,hooks,noReflect:[gravM,railTop,railSide,riverM],kit:{SP,tuft:tg,barkM:bark,mats:{frond:mF,tuft:mT}},heightAt(x,z){const t=tileAt(x,z);return t?t.userData.hAt(x,z):null},nearHome(x,z,r){const t=tileAt(x,z);return!!t&&t.userData.homes.some(h=>Math.hypot(h[0]-x,h[2]-z)<r)},lite,stream,sleepers,lampMat,boards,wallM,tiles,ready:(x,z)=>stream(x,z,1e9)}}
+ return{nearest:()=>last,lampPos,hooks,noReflect:[gravM,railTop,railSide,riverM],kit:{SP,tuft:tg,barkM:bark,mats:{frond:mF,tuft:mT}},heightAt(x,z){const t=tileAt(x,z);return t?t.userData.hAt(x,z):null},nearHome(x,z,r){const t=tileAt(x,z);return!!t&&t.userData.homes.some(h=>Math.hypot(h[0]-x,h[2]-z)<r)},lite,stream,sleepers,lampMat,boards,wallM,tiles,ready:(x,z)=>stream(x,z,1e9)}}
 const boards=[];
