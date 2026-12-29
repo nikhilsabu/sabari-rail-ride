@@ -1,6 +1,7 @@
 // The camera: scene buffer, depth of field, shutter blur, and the final film grade.
 import * as THREE from 'three';
 import {Q} from './quality.js';
+import {IN} from './storm.js';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const quad=(uniforms,fragmentShader)=>new FullScreenQuad(new THREE.ShaderMaterial({uniforms,vertexShader:VS,fragmentShader,depthTest:false,depthWrite:false}));
@@ -23,12 +24,12 @@ void main(){vec4 c=texture2D(tD,u);float z=lz(u),r0=coc(z);vec3 s=c.rgb;float w=
   // near blur may spill over sharp things, far blur may not
   float k=rs<0.?smoothstep(reach-1.,reach+1.,-rs+.5):smoothstep(reach-1.,reach+1.,min(abs(rs),abs(r0))+.5);vec3 q=min(texture2D(tD,o).rgb,vec3(9.));float hl=1.+smoothstep(.8,3.,dot(q,vec3(.33)))*1.2;s+=q*k*hl;w+=k*hl;}
  gl_FragColor=vec4(s/w,1.);}`);
-  this.m={tD:{value:null},tZ:{value:null},iV:{value:new THREE.Matrix4()},pV:{value:new THREE.Matrix4()},tTrk:{value:trk.t},box:{value:trk.box},uS:{value:0},uLen:{value:1},uMove:{value:new THREE.Vector3()},amt:{value:.5}};
+  this.m={...IN,tD:{value:null},tZ:{value:null},iV:{value:new THREE.Matrix4()},pV:{value:new THREE.Matrix4()},tTrk:{value:trk.t},box:{value:trk.box},uS:{value:0},uLen:{value:1},uMove:{value:new THREE.Vector3()},amt:{value:.5}};
   // shutter blur: the world streaks past, the train travels with the camera and stays sharp
-  this.mb=quad(this.m,`varying vec2 u;uniform sampler2D tD,tZ,tTrk;uniform mat4 iV,pV;uniform vec4 box;uniform vec3 uMove;uniform float uS,uLen,amt;
+  this.mb=quad(this.m,`varying vec2 u;uniform sampler2D tD,tZ,tTrk;uniform mat4 iV,pV;uniform vec4 box;uniform vec3 uMove;uniform float uS,uLen,amt,uIn;uniform mat4 uCar;
 vec3 wp(vec2 p,float z){vec4 q=iV*vec4(p*2.-1.,z*2.-1.,1.);return q.xyz/q.w;}
 float onTrain(vec3 p){vec4 k=texture2D(tTrk,(p.xz-box.xy)*box.zw);float al=uS-k.g;return step(.9,k.a)*step(abs(k.r),2.15)*step(-1.2,al)*step(al,uLen+1.)*step(1.35,p.y-k.b);}
-void main(){float z=texture2D(tZ,u).x;vec3 p=wp(u,z);float tr=onTrain(p);vec4 b=pV*vec4(p-uMove*tr,1.);vec2 v=(u-(b.xy/b.w*.5+.5))*amt;if(b.w<=0.)v=vec2(0.);float l=length(v);v*=min(1.,.020/max(l,1e-5));
+void main(){float z=texture2D(tZ,u).x;vec3 p=wp(u,z);if(uIn>.5){vec3 q=abs((uCar*vec4(p,1.)).xyz);if(q.x<1.8&&q.z<12.&&q.y>1.1&&q.y<4.1){gl_FragColor=vec4(texture2D(tD,u).rgb,1.);return;}}float tr=onTrain(p);vec4 b=pV*vec4(p-uMove*tr,1.);vec2 v=(u-(b.xy/b.w*.5+.5))*amt;if(b.w<=0.)v=vec2(0.);float l=length(v);v*=min(1.,.020/max(l,1e-5));
  vec3 c=texture2D(tD,u).rgb;if(l<.0006){gl_FragColor=vec4(c,1.);return;}float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5,w=1.;
  const int K=${small?6:10};for(int i=0;i<K;i++){vec2 o=u+v*((float(i)+.5+j)/float(K)-.5);float zs=texture2D(tZ,o).x;float k=1.;if(tr<.5)k=1.-onTrain(wp(o,zs))*step(zs,z);c+=texture2D(tD,o).rgb*k;w+=k;}
  gl_FragColor=vec4(c/w,1.);}`)}
