@@ -93,3 +93,6 @@ Walk around (`js/walk.js`): platforms, open coach doorways, all six coaches, any
 
 ## Phase 8 status: done
 Tea and snack sellers (`js/trade.js`) on all 14 platforms and in the coach being visited, a stall keeper at Kalady, 11 items, passengers who buy for themselves, and a menu for the visitor with play money. Test: 12 platform sales in 150 seconds and 27 coach sales in 15 minutes. The Malayalam calls are shown as labels while walking; recorded voices belong to phase 9 and must be licensed or original. Known limits: only the coach being visited is served; the sellers stay on the train.
+
+## Phase 9 status: sounds done, voices open
+`js/sound.js` makes the engine, wheels, rail joints, brakes, doors, horn, rain, thunder, wind, rivers, birds, insects, frogs, road, crowd, tea and footsteps, with separate acoustics for coaches, canopies and tunnels. Test: seven scenes rendered to audio; no clipping (highest peak 0.78), scene loudness between -23 and -16 dB, and the rail joints beat every 0.5 s at 26 m/s, as 13 m rails should. Nobody has yet judged it by ear. Spoken announcements and seller calls wait for recordings: see docs/VOICES.md. Announcements use the final destination; station-by-station wording comes with the voices.

@@ -43,6 +43,10 @@ Choose **Walk around** in the Camera menu, or press `C`. `W A S D` or the arrow 
 
 Tea and snack sellers walk the platforms and the coaches. When one is near, press `E` to buy with play money, and `F` to sip or eat what you bought. Prices are made up.
 
+## Sound
+
+Press **Sound off** at the top right, or `M`, to turn sound on. **Volume** has a slider each for the train, weather and nature, people, and announcements. `H` sounds the horn. Every sound is made in code, so there are no recordings to license. Announcements are a chime with text until voices are recorded; `docs/VOICES.md` has the lines.
+
 ## Files
 
 | File | Contents |
@@ -67,6 +71,7 @@ Tea and snack sellers walk the platforms and the coaches. When one is near, pres
 | `js/folk.js` | What passengers do: waiting, queueing, getting off and on, finding a seat |
 | `js/walk.js` | Walking: movement, collisions, seats and the on-screen controls |
 | `js/trade.js` | Tea and snack sellers, the menu, play money and steam |
+| `js/sound.js` | All sounds, made in code, and the volume controls |
 | `js/cams.js` | Camera shots, crane moves and dissolves |
 | `js/mat.js`, `js/pbr.js` | Shared materials, painted textures and carriage glass |
 | `js/wet.js` | Puddle and train reflections, and wheel spray |

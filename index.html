@@ -44,6 +44,16 @@
     </div>
     <p id="status"></p>
   </section>
+  <div id="sbox">
+    <button id="sndb" type="button" aria-pressed="false">Sound off</button><button id="sndm" type="button" aria-expanded="false" aria-controls="sndp" hidden>Volume</button>
+    <div id="sndp" hidden>
+      <label>Train <input type="range" name="train" min="0" max="100"></label>
+      <label>Weather and nature <input type="range" name="nature" min="0" max="100"></label>
+      <label>People <input type="range" name="people" min="0" max="100"></label>
+      <label>Announcements <input type="range" name="voice" min="0" max="100"></label>
+    </div>
+  </div>
+  <p id="caption" role="status" hidden></p>
   <section id="walkui" aria-label="Walking controls">
     <i id="dot"></i>
     <p id="whint" role="status" hidden></p>
@@ -98,6 +108,7 @@
 <link rel="modulepreload" href="js/folk.js">
 <link rel="modulepreload" href="js/walk.js">
 <link rel="modulepreload" href="js/trade.js">
+<link rel="modulepreload" href="js/sound.js">
 <link rel="modulepreload" href="js/cine.js">
 <link rel="modulepreload" href="js/storm.js">
 <link rel="modulepreload" href="js/night.js">
