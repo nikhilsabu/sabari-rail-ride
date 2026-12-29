@@ -27,13 +27,14 @@
       <div class="col-12 col-xl-4" id="where">
         <p id="lead">Next station</p>
         <h2 id="name">Kalady</h2>
-        <p id="sub"><span id="ml" lang="ml">കാലടി</span> <span id="facts"><b id="kmh">0</b> km/h, <b id="km">0.0</b> of 111 km</span></p>
+        <p id="sub"><span id="ml" lang="ml">കാലടി</span> <span id="facts"><b id="kmh">0</b> km/h, <b id="km">0.0</b> of 111 km</span> <button id="leave" type="button" hidden>Leave now</button></p>
       </div>
       <div class="col-12 col-xl-8" id="controls">
-        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="platform">On the platform</option><option value="inside">Coach aisle</option><option value="window">Window seat</option></select>
+        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="platform">On the platform</option><option value="doors">At the doors</option><option value="inside">Coach aisle</option><option value="window">Window seat</option></select>
         <select id="light" hidden><option value="night">Night</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="monsoon">Overcast</option><option value="dusk">Dusk</option></select>
         <select id="surface" hidden><option value="2">Heavy rain</option><option value="1">After rain</option><option value="0">Dry</option></select>
         <select id="journey" hidden><option value="cine">Highlights</option><option value="real">Whole line</option></select>
+        <select id="stops" hidden><option value="short">Stop 15 seconds</option><option value="normal" selected>Stop 30 seconds</option><option value="long">Stop 1 minute</option><option value="none">Pass through</option></select>
         <select id="quality" hidden><option value="auto">Auto</option><option value="light">Light</option><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">4K</option></select>
         <div id="panel" role="toolbar" aria-label="View controls"></div>
       </div>
@@ -76,6 +77,7 @@
 <link rel="modulepreload" href="js/train.js">
 <link rel="modulepreload" href="js/motion.js">
 <link rel="modulepreload" href="js/cams.js">
+<link rel="modulepreload" href="js/stops.js">
 <link rel="modulepreload" href="js/cine.js">
 <link rel="modulepreload" href="js/storm.js">
 <link rel="modulepreload" href="js/night.js">

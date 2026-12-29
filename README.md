@@ -24,15 +24,16 @@ Then open the address shown (for Python, http://localhost:8000). An internet con
 
 | Control | What it does |
 | --- | --- |
-| Camera | Film mode, seven outside shots, on the platform, coach aisle and window seat |
+| Camera | Film mode, seven outside shots, on the platform, at the doors, coach aisle and window seat |
 | Light | Night, morning, midday, overcast, dusk |
 | Weather | Heavy rain, after rain, dry |
-| Journey | Highlights shows the stretch around each station and skips the rest. Whole line runs the full distance, a little over an hour |
+| Journey | Highlights shows the stretch around each station and skips the rest. Whole line runs the full distance, at least an hour, plus the stops. At stations sets how long the train stands: 15 seconds, 30 seconds, 1 minute, or pass through |
+| Leave now | Appears while the doors are open and ends the wait |
 | Quality | Auto, Light, Balanced, High or 4K. Auto checks the graphics chip, starts quickly, then sharpens step by step up to 4K while the computer keeps up |
 | Route line | Click any of the 14 stations to go there |
 | Drag, scroll, pinch | Look around and zoom |
 
-Camera keys: `0` film, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` three-quarter, `6` trackside, `7` aerial, `8` coach aisle, `9` window seat, `P` on the platform. The controls fade after a few quiet seconds and return with any movement.
+Camera keys: `0` film, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` three-quarter, `6` trackside, `7` aerial, `8` coach aisle, `9` window seat, `P` on the platform, `O` at the doors. `L` is Leave now. The controls fade after a few quiet seconds and return with any movement.
 
 Dry weather at midday is the lightest combination for slower machines.
 
@@ -55,6 +56,7 @@ Dry weather at midday is the lightest combination for slower machines.
 | `js/belt.js` | Instanced trackside plants |
 | `js/train.js` | Locomotive and coach models |
 | `js/motion.js` | Train physics: couplers, brakes and suspension |
+| `js/stops.js` | Station stops: braking, doors, waiting and departure |
 | `js/cams.js` | Camera shots, crane moves and dissolves |
 | `js/mat.js`, `js/pbr.js` | Shared materials, painted textures and carriage glass |
 | `js/wet.js` | Puddle and train reflections, and wheel spray |

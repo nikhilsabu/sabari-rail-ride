@@ -5,6 +5,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
+import {Stops,MARK} from './stops.js';
 import {Q,UHD,pick,software,tooSlow,choose,resumeAt} from './quality.js';
 import {buildPanel,buildLine,sync} from './ui.js';
 import {Culler} from './cull.js';
@@ -80,7 +81,7 @@ async function start(){
 
  const night=buildNight(scene,line,train,line,small),spray=buildSpray(scene,train,small),wet=buildWet(renderer,scene,train,[way.gravM,way.railTop,way.railSide,world.riverM],small);world.hooks.tile=t=>wet.tag(t);
  // ---- state
- const S={journey:'cine',wet:2,s:START+150,v:0,target:95,play:true,light:'night',yaw:0,pitch:0,zoom:1,idle:9,t:0,done:0};
+ const S={journey:'cine',wet:2,s:START+MARK,v:0,target:95,play:true,light:'night',yaw:0,pitch:0,zoom:1,idle:9,t:0,done:0};
  // start size, and the size to grow to: every pixel of the screen, up to 4K
  const cap=()=>{const a=Math.sqrt(Q.maxPx/(innerWidth*innerHeight));return Q.fixed?a:Math.min(devicePixelRatio||1,a)},goal=()=>Q.fixed?1:Math.min(Math.max(devicePixelRatio||1,1),Math.sqrt(UHD/(innerWidth*innerHeight)))/cap();let soft=1,ceil=9,calmRun=0,dpr=cap();
  function size(){const w=innerWidth,h=innerHeight;dpr=cap()*soft;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);comp.setPixelRatio(dpr);comp.setSize(w,h);wet.size(w*dpr,h*dpr);camera.aspect=w/h;grade.uniforms.px.value.set(1/(w*dpr),1/(h*dpr));camera.updateProjectionMatrix();}
@@ -123,23 +124,29 @@ async function start(){
  $('surface').onchange=e=>{S.wet=+e.target.value;light(S.light)};
  $('journey').onchange=e=>{S.journey=e.target.value;if(S.journey!=='real'){const k=legOf(S.s);if(S.s<legs[k][0]||S.s>legs[k][1])go(legs[k][0])}};S.journey=$('journey').value;
  $('quality').value=pick;buildPanel();if(software)$('note').firstChild.textContent='Your browser is drawing this without the graphics card, so it will be slow. Turn on graphics acceleration in the browser settings, then restart the browser. ';$('quality').onchange=e=>choose(e.target.value,S.s);
- addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial',Digit8:'inside',Digit9:'window',KeyP:'platform'}[e.code];if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
- let busy=false,tick0=0;
+ addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial',Digit8:'inside',Digit9:'window',KeyP:'platform',KeyO:'doors'}[e.code];if(e.code==='KeyL')stops.skip();if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
+ let busy=false,tick0=0;const stops=S.stop=new Stops($('stops').value);$('stops').onchange=e=>{stops.mode=e.target.value;if(stops.open)stops.left=stops.mode==='none'?0:Math.min(stops.left,stops.dwell)};
+ $('leave').onclick=()=>{stops.skip();$('leave').blur()};
  // the journey: the whole line, or the approach to every station with the miles between left out
- const legs=STATIONS.map((t,i)=>[Math.max(START+150,t.s-(i?760:0)),Math.min(END+70,t.s+(i?560:900))]);
+ const legs=STATIONS.map((t,i)=>[Math.max(START+MARK,t.s-(i?760:0)),Math.min(END+70,t.s+(i?560:900))]);
  const legOf=s=>{let k=0,m=1e9;legs.forEach(([a,b],i)=>{const d=s<a?a-s:s>b?s-b:0;if(d<m){m=d;k=i}});return k};
  const reach=(s,a=-900,b=1500)=>{const o=[];for(let d=a;d<=b;d+=600){const i=clamp(Math.round((s+d)/R.DS),0,R.N-1);o.push(i)}return o};
  const fetchLand=s=>Promise.all(reach(s).map(i=>R.geoLoad(R.X[i],R.Z[i],1000)));
  function supply(){for(const i of reach(S.s,-600,S.journey==='real'?3600:2400))R.geoReady(R.X[i],R.Z[i],900);if(S.journey!=='real'){const k=legOf(S.s);if(k<13&&legs[k][1]-S.s<900)for(const i of reach(legs[k+1][0],-300,900))R.geoReady(R.X[i],R.Z[i],900)}line.stream(S.s)}
  async function settle(){const i=clamp(Math.round((S.s-60)/R.DS),0,R.N-1);await fetchLand(S.s);R.recentre(R.X[i],R.Z[i]);lens.fresh=true;way.stream(S.s,4000);await line.warm(S.s);line.stream(S.s);place(S.s-60,0,0,T);for(let k=0;k<30&&world.stream(T.x,T.z,60)>0&&world.nearest()<(Q.lite?430:640);k++)await tick();belt.replant();cull.dirty=true}
- async function go(s){if(busy)return;busy=true;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,480));const v=S.v;S.s=s;S.done=0;S.yaw=S.pitch=0;rig.jumped();await settle();S.v=Math.max(v,S.target/3.6*.6);await tick();$('fade').classList.remove('on');busy=false}
- async function jump(i){if(busy)return;busy=true;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,480));S.s=Math.max(START+150,STATIONS[i].s-(i===13?330:300));S.done=0;S.v=S.play?S.target/3.6*.6:0;S.yaw=S.pitch=0;rig.jumped();await settle();await tick();$('fade').classList.remove('on');busy=false}
+ async function go(s){if(busy)return;busy=true;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,480));const v=S.v;S.s=s;S.done=0;S.yaw=S.pitch=0;rig.jumped();await settle();S.v=Math.max(v,S.target/3.6*.6);stops.reset(S);await tick();$('fade').classList.remove('on');busy=false}
+ async function jump(i){if(busy)return;busy=true;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,480));S.s=i?STATIONS[i].s-300:START+MARK;S.done=0;S.v=S.play?S.target/3.6*.6:0;S.yaw=S.pitch=0;rig.jumped();stops.reset(S);await settle();await tick();$('fade').classList.remove('on');busy=false}
 
  // ---- the route as one straight line
  const route=buildLine(STATIONS,START,END,i=>jump(i));
- let last='';function hud(){const s=S.s;
-  $('kmh').textContent=Math.round(S.v*3.6);$('km').textContent=R.realKm(s-10).toFixed(1);
-  let i=STATIONS.findIndex(t=>s<t.s+95);if(i<0)i=13;const t=STATIONS[i],here=Math.abs(s-t.s)<96,k=i+(here?'h':'')+(S.done?'d':'');if(k!==last){last=k;$('lead').textContent=S.done?'End of the line':here?'Now passing':'Next station';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025';}route(s,i);sync()}
+ const far=d=>d>=950?(d/1000).toFixed(1)+' km':Math.max(0,Math.round(d/50)*50)+' m',clock=t=>Math.floor(t/60)+':'+String(Math.ceil(t)%60).padStart(2,'0');
+ const LEAD={BRAKING:'Arriving at',PLATFORM_ALIGNMENT:'Arriving at',STOPPED:'Arrived at',DOORS_OPENING:'Doors opening at',DOORS_CLOSING:'Doors closing at',DEPARTURE_SIGNAL:'Signal clear, leaving',ACCELERATING:'Leaving'};
+ let last='',lead='',leave=false;const setLead=t=>{if(t!==lead){lead=t;$('lead').textContent=t}};
+ function hud(){const s=S.s,p=stops;$('kmh').textContent=Math.round(S.v*3.6);$('km').textContent=R.realKm(s-10).toFixed(1);
+  let i=p.i;if(!p.calls&&s>STATIONS[i].s+95&&i<13)i++;const t=STATIONS[i],here=!p.calls&&Math.abs(s-t.s)<96;
+  setLead(S.done?'End of the line':here?'Now passing':p.open?(i===13?'Arrived at':'Leaving in '+clock(Math.ceil(p.left))+' from'):LEAD[p.state]||'Next station, '+far(p.d));
+  const can=p.open&&!S.done;if(can!==leave){leave=can;$('leave').hidden=!can}
+  if(i+''!==last){last=i+'';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025';}route(s,i);sync()}
 
  // ---- the coach interior is fetched and prepared while the ride is already running
  let cabin=null,opening=null;const openCoach=()=>opening||(opening=import('./inside.js').then(async m=>{const C=m.buildInside(train,4);scene.add(C.root);C.root.visible=true;const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(C.root,camera,scene);renderer.setRenderTarget(keep);C.root.visible=false;await Promise.race([p,new Promise(r=>setTimeout(r,20000))]);cabin=C;window.ride.cabin=C;rig.ready=true}).catch(e=>{opening=null;console.warn('Coach interior not loaded',e)}));rig.car=train.cons[4];
@@ -148,12 +155,12 @@ async function start(){
  // ---- loop
  let fr=0,prev=0,acc=0,nf=0,tn=0;const cull=new Culler(camera);for(const P of belt.pools)P.I.forEach((I,i)=>{const t=P.name==='trees';cull.add(I,{src:P.src,lite:I.userData.lite,near:P.name==='grass'?Math.min(75,Q.belt*1.2):Q.belt,far:P.name==='grass'?(Q.lite?75:230):P.name==='bushes'?(Q.lite?210:640):760,shade:t?60:0})});
  function step(dt){if(busy&&!window.RIDE_TEST){S.t+=dt;U.uT.value=S.t;return}if(S.journey!=='real'&&!busy&&!S.done){const k=legOf(S.s);if(k<13&&S.s>legs[k][1]){go(legs[k+1][0]);return}}S.t+=dt;U.uT.value=S.t;
-  let want=S.play?S.target/3.6:0;let sd=1e9;for(const t of STATIONS)sd=Math.min(sd,Math.abs(t.s+20-S.s));want*=mix(.62,1,ss(90,430,sd));const left=END+70-S.s;want=Math.min(want,Math.sqrt(Math.max(0,2*.55*(left-1))));
+  let want=S.play?S.target/3.6:0;if(!stops.calls){let sd=1e9;for(const t of STATIONS)sd=Math.min(sd,Math.abs(t.s+20-S.s));want*=mix(.62,1,ss(90,430,sd))}want=S.done?0:Math.min(want,stops.step(dt,S,want));
   const D=train.dyn;if(Math.abs(D.front-S.s)>.6||Math.abs(D.v[0]-S.v)>.5)D.reset(S.s,S.v);S.s=D.step(dt,want);S.v=D.v[0];
-  if(left<2.2&&S.v<.6&&!S.done){S.done=1;S.wait=0}if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
+  if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
   S.idle+=dt;if(S.idle>(S.c?.in?25:4)&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
  function draw(dt){const cp0=camera.position;if(Math.max(Math.abs(cp0.x),Math.abs(cp0.z))>(rig.post>.9?5200:6400)&&R.recentre(cp0.x,cp0.z)){lens.fresh=true;cull.dirty=true;rig.fresh=true}
-  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail);shot(dt);const w=S.w,c=S.c;
+  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail,stops.hold);if(stops.doors||U.uDoor.value)train.doors(stops.doors,S.c?.in?4:-1);shot(dt);const w=S.w,c=S.c;
   way.sleepers(c.s+(w.look<c.s?-90:40));if(belt.update(w.belt,w.stone))cull.dirty=true;cull.update(rig.cutNow);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
   grade.uniforms.t.value=S.t%7;lens.d.focus.value.set(c.fn,c.ff);lens.m.uS.value=S.s;at(S.s,o);lens.m.uMove.value.set(o.tx,0,o.tz).multiplyScalar(S.s-(S.ps??S.s));if(Math.abs(S.s-(S.ps??S.s))>4)lens.fresh=true;S.ps=S.s;lens.m.amt.value=calm?0:.5*clamp(.0167/Math.max(dt,.004),.35,1.6);
   U.uWet.value=S.wet?1:0;U.uSpeed.value=S.v;rain.update(S.s,S.v,camera,w.splash,night.lamp.map(l=>l.position),dt,S.t,innerHeight*dpr);air.u.uS.value=S.s;air.u.uSpd.value=S.v;place(w.look,0,-1.15,P);air.u.uGy.value=P.y;
@@ -165,11 +172,11 @@ async function start(){
  let stage=0;function ease(ms){tn=4;if(soft>.82){soft=Math.max(.8,soft*Math.max(.8,Math.sqrt(25/ms)));size();return}
   stage++;if(stage===1){world.lite.on=1;lens.enabled=false;view.rt.samples=2;view.rt.dispose();tooSlow()}else if(stage===2){air.scale=Math.min(air.scale,.2);bloom.enabled=false;size()}else if(stage===3){wet.rate=4}else if(stage<8){soft*=.86;size()}}
  if(calm||/inside|window/.test($('cam').value))$('cam').value=calm?'rear':'auto';rig.set($('cam').value);S.wet=+$('surface').value;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
- await bar(66,'Planting palms');{const at0=resumeAt();if(at0>START+150&&at0<END-120)S.s=at0}await settle();for(let k=0;k<6;k++){await bar(68+k*3);if(world.stream(T.x,T.z,60)<=0)break}
+ await bar(66,'Planting palms');{const at0=resumeAt();if(at0>START+MARK+2&&at0<END-120)S.s=at0}await settle();for(let k=0;k<6;k++){await bar(68+k*3);if(world.stream(T.x,T.z,60)<=0)break}
  // shaders must be prepared for the buffer they will draw into, or the browser has to build them all again
  async function prepare(){const P=new THREE.Scene(),g=new THREE.PlaneGeometry(1,1);for(const m of [air.q.material,air.c.material,lens.dof.material,lens.mb.material,...Object.values(bloom).filter(m=>m?.isMaterial),...(bloom.separableBlurMaterials||[])])if(m.fragmentShader)P.add(new THREE.Mesh(g,m));
   const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const jobs=[renderer.compileAsync(scene,camera),renderer.compileAsync(fx,camera),renderer.compileAsync(P,camera)];renderer.setRenderTarget(keep);
   let done=false;const all=Promise.all(jobs).then(()=>done=true),t0=performance.now();while(!done&&performance.now()-t0<60000){await Promise.race([all,new Promise(r=>setTimeout(r,250))]);$('loadbar').style.width=88+8*(1-Math.exp(-(performance.now()-t0)/9000))+'%'}}
- S.v=S.target/3.6*.6;window.ride={cull,rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,way,R,settle,go,legs,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{soft=v/cap();size()}};
+ S.v=S.target/3.6*.6;stops.reset(S);if($('cam').value==='auto'&&stops.open){rig.name='quarter';rig.time=0}window.ride={stops,cull,rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,way,R,settle,go,legs,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{soft=v/cap();size()}};
  train.update(S.s,0);belt.update(S.s-300,S.s);cull.dirty=true;await bar(88,'Preparing light and weather');await prepare();draw(.016);await bar(96);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true;if(!window.RIDE_TEST)setTimeout(async()=>{await openCoach();await openTown()},6000);window.ride.openTown=openTown;window.ride.openCoach=openCoach}
 start().catch(e=>{console.error(e);$('loadmsg').textContent='The scene could not start: '+e.message});

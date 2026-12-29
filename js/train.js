@@ -2,7 +2,7 @@
 // (two air-conditioned, four sleeper) in the ride's ivory, gold and maroon livery.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {std,M,glow,canvas,tex} from './mat.js';
+import {U,std,M,glow,canvas,tex} from './mat.js';
 import {Q} from './quality.js';
 import {rail,cant,curv,basis,rng,clamp,STATIONS} from './route.js';
 import {Dynamics} from './motion.js';
@@ -76,10 +76,24 @@ function panes(wins,seed,L,k=1){const P=[],Q=[],Uv=[],A=[],ix=[],r=rng(seed);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(Uv,2));g.setAttribute('pane',new THREE.Float32BufferAttribute(A,4));g.setIndex(ix);return g}
 function label(text,w,h,bg,fg,lines){const [c,g]=canvas(Math.round(w*400),Math.round(h*400));if(bg){g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.strokeStyle=fg;g.lineWidth=5;g.strokeRect(7,7,c.width-14,c.height-14)}g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';const L=lines||[text];L.forEach((t,i)=>{let z=c.height/L.length*.72;do{g.font=`700 ${z}px "Anek Latin","Anek Malayalam","Noto Sans Malayalam",Arial,sans-serif`;z-=2}while(g.measureText(t).width>c.width*.92);g.fillText(t,c.width/2,c.height*(i+.54)/L.length)});return tex(c,{rep:0})}
 
+// platform-side doors of a coach: where the painted door is, the shell opens and a real one swings in
+const DZ=LC/2-1.05,DY0=1.10,DY1=3.10,DW=.80;
+const doorway=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDr;').replace('#include <begin_vertex>','#include <begin_vertex>\nvDr=position;');
+ s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vDr;uniform float uDoor;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>\n if(uDoor>0.&&vDr.x<0.&&abs(abs(vDr.z)-${DZ.toFixed(3)})<${(DW/2).toFixed(2)}&&vDr.y>${DY0.toFixed(2)}&&vDr.y<${DY1.toFixed(2)})discard;`)};
+const inLamp=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(.16,.15,.13),vec3(.62,.44,.24),uNight);')};
+const tint=(g,col)=>{g=g.index?g.toNonIndexed():g;g.deleteAttribute('uv');const n=g.attributes.position.count,c=new THREE.Color(col),a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([c.r,c.g,c.b],i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));return g};
+// the lobby behind each door: walls, floor, the far door, and the way through to the seats
+function lobby(){const A=[],p=(w,h,x,y,z,ry,rx,col)=>A.push(tint(new THREE.PlaneGeometry(w,h).rotateX(rx||0).rotateY(ry||0).translate(x,y,z),col));for(const e of[-1,1]){const z=e*DZ,W=1.72,H=2.12,cy=1.12+H/2;
+  p(2.46,W,-.23,1.121,z,0,-Math.PI/2,'#4b4a47');p(2.46,W,-.23,1.12+H,z,0,Math.PI/2,'#d8d4c6');p(W,H,1.0,cy,z,-Math.PI/2,0,'#cfc8b4');p(.80,1.95,.985,2.1,z,-Math.PI/2,0,'#6d1f2a');p(.40,.58,.975,2.48,z,-Math.PI/2,0,'#27333a');
+  const o=z+e*W/2*.985,i=z-e*W/2;p(2.46,H,-.23,cy,o,e>0?Math.PI:0,0,'#c4bca6');p(2.46,H,-.23,cy,i,e>0?0:Math.PI,0,'#a9845a');p(.72,1.95,-.1,2.1,i+e*.012,e>0?0:Math.PI,0,'#1d1a17');p(.5,.34,-.95,2.7,i+e*.014,e>0?0:Math.PI,0,'#e6e2d4');
+  A.push(tint(new THREE.SphereGeometry(.09,10,6).translate(-.35,3.18,z),'#fff6dd'),tint(box(.10,.025,DW,-1.53,1.115,z),'#c9a13a'))}
+ return mergeGeometries(A)}
+const leaf=()=>mergeGeometries([tint(box(.045,DY1-DY0-.03,DW-.03,0,(DY0+DY1)/2,DW/2),'#6d1f2a'),tint(box(.055,.60,.42,0,2.48,DW/2),'#24313a'),tint(box(.065,.62,.03,0,2.48,DW/2-.22),'#b9b6ad'),tint(box(.065,.62,.03,0,2.48,DW/2+.22),'#b9b6ad'),tint(box(.12,.16,.035,-.02,1.95,DW-.10),'#c9c5b8'),tint(box(.052,.30,.60,0,1.36,DW/2),'#58171f')]);
+
 export function buildTrain(scene){
  const lamps={win:[]};
- const paint=t=>M(new THREE.MeshPhysicalMaterial({userData:{wet:2},map:t.map,roughnessMap:t.orm,metalnessMap:t.orm,roughness:1,metalness:1,clearcoat:.5,clearcoatRoughness:.16,clearcoatMap:t.orm,normalMap:t.normal,normalScale:new THREE.Vector2(.6,.6),side:THREE.DoubleSide}));
- const sk={loco:skin('loco',21),ac:skin('ac',22),sl:skin('sl',23)},mt={loco:paint(sk.loco),ac:paint(sk.ac),sl:paint(sk.sl)},gc=shell(LC),gl=shell(LL,1),glass=glassMat();glass.side=THREE.DoubleSide;
+ const paint=(t,fn)=>M(new THREE.MeshPhysicalMaterial({userData:{wet:2},map:t.map,roughnessMap:t.orm,metalnessMap:t.orm,roughness:1,metalness:1,clearcoat:.5,clearcoatRoughness:.16,clearcoatMap:t.orm,normalMap:t.normal,normalScale:new THREE.Vector2(.6,.6),side:THREE.DoubleSide}),fn);
+ const sk={loco:skin('loco',21),ac:skin('ac',22),sl:skin('sl',23)},mt={loco:paint(sk.loco),ac:paint(sk.ac,doorway),sl:paint(sk.sl,doorway)},gc=shell(LC),gl=shell(LL,1),glass=glassMat();glass.side=THREE.DoubleSide;
  const pn={loco:panes(sk.loco.wins,4,LL,XS),ac:panes(sk.ac.wins,5,LC),sl:panes(sk.sl.wins,6,LC)};
  const eC=endSkin('coach'),eL=endSkin('last'),eB=endSkin('cab');
  const dark=rusty({color:'#2b2c2e',roughness:.60,metalness:.5},.36,1.9),grey=rusty({color:'#7d7d76',roughness:.6,metalness:.4},.32,.6),steel=rusty({color:'#827f79',roughness:.36,metalness:.95},.34,2.6),alu=std({color:'#c4c2ba',roughness:.36,metalness:.85}),yellow=rusty({color:'#d9a41c',roughness:.45,metalness:.2},.16,2),rub=std({color:'#101112',roughness:.95}),por=std({color:'#6b2a1b',roughness:.25});
@@ -135,11 +149,14 @@ export function buildTrain(scene){
  const PIV=.95,YC=.98,half=PIV+GAP/2,cg=merge([box(.17,.17,half-.12,0,0,-(half-.12)/2),box(.30,.32,.24,.02,0,-half+.09),box(.12,.30,.17,-.12,0,-half-.06),cyl(.05,.36,-.1,0,-half-.05,'y',10),box(.42,.3,.12,0,0,-.55)]),
   IK=new THREE.InstancedMesh(cg,dark,12),NH=7,hg=merge([box(.15,2.22,.055,-.62,2.17,0),box(.15,2.22,.055,.62,2.17,0),box(1.39,.15,.055,0,3.32,0),box(1.39,.08,.055,0,1.08,0)]),IH=new THREE.InstancedMesh(hg,rub,NH*5);
  for(const q of[IK,IH]){q.castShadow=q.receiveShadow=true;q.frustumCulled=false;scene.add(q)}
+ const doorM=std({vertexColors:true,roughness:.55},inLamp),lobbyG=lobby(),lobbies=CARS.map((C,i)=>{if(C.loco)return null;const q=new THREE.Mesh(lobbyG,doorM);q.frustumCulled=false;q.visible=false;q.receiveShadow=true;groups[i].add(q);return q}),leaves=new THREE.InstancedMesh(leaf(),doorM,nC*2);leaves.frustumCulled=false;leaves.visible=false;leaves.receiveShadow=true;scene.add(leaves);let doorAt=0;
  const a=V(0,0,0),b=V(0,0,0),m=new THREE.Matrix4(),rot=new THREE.Matrix4(),q=new THREE.Matrix4(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),qa=new THREE.Quaternion(),one=V(1,1,1),sc=V(1,1,1),p1=V(0,0,0),p2=V(0,0,0),dyn=new Dynamics(CARS),RW=.45,TAU=Math.PI*2,axleS=[];
  const spot=new THREE.SpotLight('#ffe9c4',0,260,.36,.7,1.4);spot.target=new THREE.Object3D();scene.add(spot,spot.target);
  const axles=CARS.flatMap(C=>[1,-1].flatMap(e=>(C.loco?[-1.85,0,1.85]:[-1.28,1.28]).map(w=>C.c-e*C.B-w)));
  eL.emissive.set('#fff');eL.emissiveMap=eL.map;eL.emissiveIntensity=0;lamps.end=eL;lamps.head=head;lamps.tail=tail;
-return{cons:CARS,dyn,axles,axleS,solid:[...groups,IC,IL,IW,IK,IH],glass:glassU,lamps,cars:groups,spot,wheels:IW,
+return{cons:CARS,dyn,axles,axleS,solid:[...groups,IC,IL,IW,IK,IH],glass:glassU,lamps,cars:groups,spot,wheels:IW,leaves,lobbies,
+  // 0 shut, 1 open. `skip` is the coach the camera sits in, which has its own lobby
+  doors(k,skip=-1){doorAt=k;U.uDoor.value=k;leaves.visible=k>0;lobbies.forEach((q,i)=>{if(q)q.visible=k>0&&i!==skip});if(!k)return;const e=k*k*(3-2*k)*1.42;let n=0;CARS.forEach((C,i)=>{if(C.loco)return;for(const s of[-1,1]){rot.makeRotationY(s>0?Math.PI-e:e).setPosition(-1.575,0,s*(DZ+DW/2));leaves.setMatrixAt(n++,m.multiplyMatrices(groups[i].matrix,rot))}});leaves.instanceMatrix.needsUpdate=true},
   // draws the train exactly where the simulation has put it
   update(s,jig){if(Math.abs(dyn.front-s)>.6)dyn.reset(s,dyn.v[0]);let ic=0,il=0,iw=0;
   CARS.forEach((C,i)=>{const c=dyn.x[i],B=dyn.body[i],sf=c+C.B,sr=c-C.B;

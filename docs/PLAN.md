@@ -80,3 +80,6 @@ Each phase ships only after its check passes, with screenshots and a clean brows
 
 ## Phase 4 status: done (preview)
 Kalady is built in full (`js/town.js`): two platforms, a loop line, canopies, footbridge, gantries, stalls, station building and forecourt. The layout is a concept in the manner of Kerala's working stations, not a survey of the real Kalady building. New camera: On the platform. People, sounds and stopping at the platform belong to later phases.
+
+## Phase 5 status: done
+The train stops by itself at all 14 stations (`js/stops.js`), following the 12 states in the brief. Test: 14 stops at frame rates from 20 to 144 a second, starting 700 to 1,200 m out; it halted within 0.15 m of the mark each time, and the doors never opened while it was moving (102,836 steps). Passengers (phase 6) and announcements, braking and door sounds (phase 9) attach to the same states.

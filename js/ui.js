@@ -11,7 +11,7 @@ const ICON={light:{
   2:'<path d="M7 13.5a4 4 0 0 1-.2-8 5.3 5.3 0 0 1 10.2 1.2 3.4 3.4 0 0 1-.2 6.8z"/><path d="m8.2 16.4-1.4 4M12.4 16.4l-1.4 4M16.6 16.4l-1.4 4"/>',
   1:'<path d="M12 3.2c3 3.7 4.6 6.2 4.6 8.4a4.6 4.6 0 0 1-9.2 0c0-2.2 1.6-4.7 4.6-8.4z"/><path d="M4 20.4c1.6-1 3.2-1 4.8 0s3.2 1 4.8 0 3.2-1 4.8 0"/>',
   0:'<path d="M12 3.6c3.6 4.4 5.6 7.4 5.6 10.2a5.6 5.6 0 0 1-11.2 0C6.4 11 8.400 8 12 3.6zM4 4.500l16 15.500"/>'}};
-const GROUP={cam:[['Automatic','auto'],['Outside','rear','front','quarter','side','wheels','static','aerial','platform'],['Inside','inside','window']],journey:[['Journey','cine','real']],quality:[['Quality','auto','light','balanced','high','ultra']]};
+const GROUP={cam:[['Automatic','auto'],['Outside','rear','front','quarter','side','wheels','static','aerial','platform','doors'],['Inside','inside','window']],journey:[['Journey','cine','real'],['At stations','stops:short','stops:normal','stops:long','stops:none']],quality:[['Quality','auto','light','balanced','high','ultra']]};
 const text=(s,v)=>[...s.options].find(o=>o.value===v)?.textContent||'';
 const set=(s,v)=>{s.value=v;s.dispatchEvent(new Event('change'));sync()};
 const syncs=[];export const sync=()=>syncs.forEach(f=>f());
@@ -22,9 +22,9 @@ function segment(id,cap,cls){const s=$(id),d=el('div',cls),h=el('div','cap',`<sp
  keys(g,'button');syncs.push(()=>{if(d._v===s.value)return;d._v=s.value;h.lastChild.textContent=text(s,s.value);for(const b of g.children){const on=b.dataset.v===s.value;b.setAttribute('aria-checked',on);b.tabIndex=on?0:-1}});d.append(h,g);return d}
 function menu(id,cap,cls,sm){const s=$(id),d=el('div',cls),b=el('button','pick'+(sm?' sm':'')),m=el('div','menu'+(sm?' right':''));b.type='button';b.setAttribute('aria-haspopup','true');m.setAttribute('role','radiogroup');m.setAttribute('aria-label',cap);
  const open=v=>{m.classList.toggle('open',v);b.setAttribute('aria-expanded',v);if(v)m.querySelector('[aria-checked=true]')?.focus()};open(false);
- for(const [t,...vs]of GROUP[id]){const c=el('div');if(!sm)c.append(el('h3','',t));for(const v of vs){const q=el('button','',text(s,v));q.type='button';q.setAttribute('role','radio');q.dataset.v=v;q.onclick=()=>{open(false);b.focus();set(s,v)};c.append(q)}m.append(c)}
+ for(const [t,...vs]of GROUP[id]){const c=el('div');if(!sm||GROUP[id].length>1)c.append(el('h3','',t));if(GROUP[id].length>1){c.setAttribute('role','radiogroup');c.setAttribute('aria-label',t)}for(const w of vs){const own=w.includes(':'),z=own?$(w.split(':')[0]):s,v=own?w.split(':')[1]:w,q=el('button','',text(z,v));q.type='button';q.setAttribute('role','radio');q.dataset.v=w;q._s=z;q._v=v;q.onclick=()=>{open(false);b.focus();set(z,v)};c.append(q)}m.append(c)}
  keys(m,'button');b.onclick=()=>open(!m.classList.contains('open'));addEventListener('pointerdown',e=>{if(!d.contains(e.target))open(false)});d.addEventListener('keydown',e=>{if(e.key==='Escape'){open(false);b.focus()}});
- syncs.push(()=>{const t=text(s,s.value);if(d._v===t)return;d._v=t;b.textContent=t;b.setAttribute('aria-label',cap+': '+t);for(const q of m.querySelectorAll('button'))q.setAttribute('aria-checked',q.dataset.v===s.value)});
+ syncs.push(()=>{const t=text(s,s.value),sig=[...m.querySelectorAll('button')].map(q=>q._s.value).join();if(d._v===sig)return;d._v=sig;b.textContent=t;b.setAttribute('aria-label',cap+': '+t);for(const q of m.querySelectorAll('button'))q.setAttribute('aria-checked',q._v===q._s.value)});
  d.append(el('div','cap',`<span>${cap}</span>`),b,m);return d}
 
 export function buildPanel(){$('panel').append(menu('cam','Camera','pcam'),segment('light','Light','plight'),segment('surface','Weather','pwea'),menu('journey','Journey','pjour',true),menu('quality','Quality','pqual',true));sync();

@@ -1,7 +1,7 @@
 // Shared materials, haze and procedurally painted textures.
 import * as THREE from 'three';
 import {rng,clamp,mix} from './route.js';
-export const U={uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uHaze:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},uDens:{value:.0006},uFogY:{value:0},uWet:{value:0},uWind:{value:1},
+export const U={uDoor:{value:0},uT:{value:0},uSun:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color()},uHaze:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},uDens:{value:.0006},uFogY:{value:0},uWet:{value:0},uWind:{value:1},
  uRain:{value:0},uNight:{value:0},uClear:{value:1},uSpeed:{value:0},uRiver:{value:0},uRefl:{value:null},uProbe:{value:null},uReflM:{value:new THREE.Matrix4()},uProbeM:{value:new THREE.Matrix4()},uPlane:{value:new THREE.Vector4(0,1,0,0)},uReflOn:{value:0},uProbeOn:{value:0},uReflLod:{value:0}};
 // WETM: 0 damp surface, 1 ground that also shows the mirrored camera's image, 2 train panels and glass (side probe)
 const WET=`uniform sampler2D uRefl,uProbe;uniform mat4 uReflM,uProbeM;uniform vec4 uPlane;uniform float uReflOn,uProbeOn,uRain,uRiver,uReflLod;

@@ -100,7 +100,7 @@ export const glassU={value:.05};
 export function glassMat(){return M(new THREE.MeshPhysicalMaterial({userData:{wet:2},color:'#04070a',roughness:.045,metalness:0,ior:1.52,reflectivity:.62,clearcoat:1,clearcoatRoughness:.02,specularIntensity:1,specularColor:'#e8fbff'}),s=>{s.uniforms.uIn=glassU;
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 pane;varying vec4 vPane;varying vec2 vW;varying vec3 vL,vE;varying mat3 modelW3;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPane=pane;vW=uv;modelW3=mat3(modelMatrix);vL=position;vE=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-  varying vec4 vPane;varying vec2 vW;varying vec3 vL,vE;varying mat3 modelW3;uniform float uIn;
+  varying vec4 vPane;varying vec2 vW;varying vec3 vL,vE;varying mat3 modelW3;uniform float uIn,uDoor;
   float h1(float n){return fract(sin(n*91.7)*4375.85);}
   uniform float uSpeed;
   float rbox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}`)
@@ -109,7 +109,7 @@ export function glassMat(){return M(new THREE.MeshPhysicalMaterial({userData:{we
   vec3 beads(vec2 p,float sz,float amt,float sd){vec2 g=p/sz,id=floor(g),f=fract(g)-.5;float n=wH(id+sd),m=wH(id+sd+17.);vec2 c=(vec2(m,fract(m*57.))-.5)*.5;float life=fract(n*9.+uT*.035*(.4+m));float r=(.16+.24*n)*step(1.-amt,m)*smoothstep(0.,.12,life)*smoothstep(1.,.75,life);vec2 d=(f-c)*vec2(1.,.86);float l=length(d);float k=smoothstep(r,r*.55,l)*step(.001,r);return vec3(d/max(r,.01)*k,k);}
   vec3 runs(vec2 p,float sz,float amt,float sd){float lean=clamp(uSpeed/30.,0.,1.)*1.5;p.x+=p.y*lean;float col=floor(p.x/sz),h=wH(vec2(col,sd));if(h>amt)return vec3(0.);float fx=fract(p.x/sz)-.5+(wN(vec2(p.y*9.,col))-.5)*.5;float L0=.42,y=p.y+uT*(.10+.16*h)*(1.+lean*.8)+h*7.,cy=fract(y/L0),r=.20;vec2 d=vec2(fx,(cy-.12)*L0/sz);float hd=smoothstep(r,r*.5,length(d*vec2(1.,.75)));float tr=smoothstep(.11,.03,abs(fx))*smoothstep(.10,.16,cy)*smoothstep(.95,.3,cy);return vec3(d/r*hd+vec2(fx*5.*tr,0.),max(hd,tr*.55));}`)
  .replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-  vec2 hs2=vPane.xy*.5;vec2 pp=(vW-.5)*vPane.xy;float sd=rbox(pp,hs2,.11);if(sd>0.)discard;`)
+  vec2 hs2=vPane.xy*.5;vec2 pp=(vW-.5)*vPane.xy;float sd=rbox(pp,hs2,.11);if(sd>0.||uDoor>0.&&vL.x<0.&&abs(abs(vL.z)-10.7)<.42)discard;`)
  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   {vec2 wp=vW*vPane.xy+vPane.zz*vec2(1.,.37);float dn=distance(vL,vE),fine=smoothstep(26.,7.,dn);vec3 dr=vec3(0.);float am=uWet*mix(.30,1.,uRain);
   dr+=beads(wp,.062,am*.55,1.)*smoothstep(60.,22.,dn);dr+=beads(wp+3.1,.030,am*.72,5.)*fine;dr+=beads(wp+7.7,.017,am*.6,9.)*smoothstep(14.,5.,dn);dr+=runs(wp,.075,am*.55,3.)*smoothstep(55.,20.,dn);dr=clamp(dr,vec3(-1.),vec3(1.));

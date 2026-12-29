@@ -19,6 +19,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1c2419;color:var(--iv
 #sub{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;margin-top:4px!important}
 #ml{font:500 clamp(17px,1.6vw,22px)/1.4 "Anek Malayalam","Noto Sans Malayalam",sans-serif;color:var(--gold)}
 #facts{font-variant-numeric:tabular-nums}#facts b{font-weight:700}
+#leave{pointer-events:auto;align-self:center;height:32px;padding:0 14px;border:1px solid var(--gold);border-radius:3px;background:rgba(16,20,14,.62);color:var(--gold);font:700 15px/1 "Anek Latin",system-ui,sans-serif;cursor:pointer}#leave[hidden]{display:none}#leave:hover{background:var(--gold);color:#161c12}#leave:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
+#lead{font-variant-numeric:tabular-nums}
 #status{font-size:13px;opacity:.75;text-align:center;min-height:18px}
 button{font:500 15px/1 "Anek Latin",system-ui,sans-serif;color:inherit;background:none;border:0;padding:0}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -68,5 +70,5 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:1199px){#panel{margin:0}}
 @media(max-width:900px){#panel{width:100%;display:grid;grid-template-columns:repeat(6,1fr)}#panel>div{border-left:0!important;grid-column:span 2;min-width:0}#panel>.plight{grid-column:span 4;order:4}#panel>.pwea{order:5}#panel>.pjour{order:2}#panel>.pqual{order:3}#panel>.pcam{order:1}#panel>.plight,#panel>.pwea{border-top:1px solid rgba(248,241,224,.14)}#panel>.pjour,#panel>.pqual,#panel>.pwea{border-left:1px solid rgba(248,241,224,.14)!important}.pick,.pick.sm{width:100%;min-width:0;gap:6px;white-space:nowrap}}
 @media(max-width:600px){#hud{padding-top:70px}#panel>div{padding:7px 7px 6px}.pick{font-size:15px}.seg button{width:34px}.seg{gap:0}.pwea .cap span{display:none}.menu.open{gap:4px;padding:8px}.menu button{padding:0 8px;font-size:15px}#line{margin:8px 14px 0}#line button{width:24px;margin-left:-12px}#line button span{font-size:12px}#note{font-size:12px;padding-right:16px}}
-@media(max-height:520px){#hud{padding-top:26px}#status,#lead{display:none}#line{margin-top:0}}
+@media(max-height:520px){#hud{padding-top:26px}#status{display:none}#line{margin-top:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
