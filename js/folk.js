@@ -63,7 +63,7 @@ export class Folk{
   const m=this.person({staff:1,woman:false});m.d=76.5;m.x=-3.7;m.state='stay';m.th=PI/2;P.push(m);
   for(let a=0,z=Math.round((i===13?7:4)*this.k);a<z;a++){const p=this.person({pilgrim:false});p.hand=null;p.props=p.props.filter(q=>q!=='backpack');p.state='stay';p.see=1;const D=this.door(1+(r()*6|0),r()<.5?-1:1);if(stand(p,D,null,3))P.push(p)}
   // a few come in late, from the building
-  for(const p of P.filter(p=>p.state==='idle'&&!p.bench&&p.mood!=='talk'&&!p.child).slice(0,Math.round(5*this.k)))T.late.push([p,p.d,p.x,150+r()*420]);for(const [p]of T.late){p.state='away';[p.d,p.x]=L.way.at(-1)}
+  for(const p of P.filter(p=>p.state==='idle'&&!p.bench&&p.mood!=='talk'&&!p.child&&Math.abs(p.d-L.way[0][0])<30&&S.s<t.s-60).slice(0,Math.round(5*this.k)))T.late.push([p,p.d,p.x,150+r()*420]);for(const [p]of T.late){p.state='away';[p.d,p.x]=L.way.at(-1)}
   // who gets off here
   return T}
  busy(){const T=this.sets.get(this.stops.i);if(!T)return 0;let b=0;for(const p of T.P){if(p.state==='board'||p.state==='alight'&&p.x>-2.5)return 2;if(p.state==='queue'&&(p.ready||Math.abs(p.d-this.door(p.coach,p.e))<9))b=1}for(const q of T.out)if(q.length)return 2;return b}
