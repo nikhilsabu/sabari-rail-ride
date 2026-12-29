@@ -12,33 +12,58 @@ html,body{height:100%;margin:0;overflow:hidden;background:#1c2419;color:var(--iv
 #loader p{margin:0 0 18px;max-width:46ch}
 .bar{width:min(420px,70vw);height:3px;background:#4b5440}
 .bar i{display:block;height:100%;width:0;background:var(--gold)}
-#hud{position:absolute;inset:auto 0 0;padding:120px clamp(14px,2.4vw,34px) 14px;pointer-events:none;background:linear-gradient(to top,rgba(12,16,10,.7),rgba(12,16,10,.26) 55%,transparent)}
-#hud p{margin:0}#where,#map text{text-shadow:0 1px 8px #000a}
-#name{font-size:clamp(30px,4.6vw,60px);font-weight:700;line-height:1;margin:2px 0 0;letter-spacing:-.01em}
-#ml{font:500 clamp(17px,1.8vw,23px)/1.4 "Anek Malayalam","Noto Sans Malayalam",sans-serif;color:var(--gold)}
-#facts{margin-top:8px!important;font-variant-numeric:tabular-nums}
-#facts b{font-size:22px;font-weight:700}
-#facts span{display:inline-block;width:14px}
-@media(max-width:600px){#facts{font-size:14px;white-space:nowrap}#facts b{font-size:18px}#facts span{width:4px}}
-#status{font-size:14px;opacity:.85}
-#map{display:block;width:100%;height:clamp(150px,27vh,250px);overflow:visible}
-#map path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#map g.st{cursor:pointer;pointer-events:all}
-#map g.st:focus-visible circle{stroke:#fff;stroke-width:3}
-#map g.st:focus{outline:none}
-#map text{fill:var(--ivory);font-size:13px;font-weight:500}
-#controls{margin-top:10px;pointer-events:auto}
-#controls label{display:block;font-size:13px;opacity:.85;line-height:1.2}
-button,select{min-height:44px;font:500 16px "Anek Latin",system-ui,sans-serif;color:var(--ivory);background:var(--shade);border:1px solid rgba(248,241,224,.4);border-radius:3px;padding:0 14px}
-select{width:100%;padding:0 8px}
-button:hover,select:hover{border-color:var(--gold)}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-#play{background:var(--gold);border-color:var(--gold);color:#1c2419;min-width:92px;font-weight:700}
-#speed{width:100%;height:44px;accent-color:var(--gold);display:block}
-#hide{position:absolute;top:14px;right:14px}
-#note{position:absolute;top:14px;left:clamp(14px,2.4vw,34px);margin:0;max-width:52ch;font-size:13px;line-height:1.35;text-shadow:0 1px 5px #000a,0 0 2px #0008;padding-right:150px}
-.bare #hud,.bare #note{display:none}
-.bare #hide{opacity:.45}.bare #hide:hover,.bare #hide:focus-visible{opacity:1}
-@media(max-width:600px){#map text{font-size:12px}#note{font-size:12px}#hud{padding-top:70px}}
-@media(max-height:520px){#map{height:120px}#status{display:none}#hud{padding-top:30px}}
+#hud{position:absolute;inset:auto 0 0;padding:150px clamp(16px,2.6vw,40px) 12px;pointer-events:none;background:linear-gradient(to top,rgba(10,14,9,.82),rgba(10,14,9,.42) 48%,transparent);transition:opacity .7s}
+#hud p{margin:0}#where{text-shadow:0 1px 10px #000a}
+#lead{font-size:15px;opacity:.85}
+#name{font-size:clamp(32px,4.4vw,60px);font-weight:700;line-height:1;margin:1px 0 0;letter-spacing:-.012em}
+#sub{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;margin-top:4px!important}
+#ml{font:500 clamp(17px,1.6vw,22px)/1.4 "Anek Malayalam","Noto Sans Malayalam",sans-serif;color:var(--gold)}
+#facts{font-variant-numeric:tabular-nums}#facts b{font-weight:700}
+#status{font-size:13px;opacity:.75;text-align:center;min-height:18px}
+button{font:500 15px/1 "Anek Latin",system-ui,sans-serif;color:inherit;background:none;border:0;padding:0}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* one instrument strip: camera, light, weather, quality */
+#panel{display:flex;justify-content:flex-end;gap:0;pointer-events:auto;width:max-content;margin-left:auto;background:rgba(13,17,12,.78);border:1px solid rgba(248,241,224,.2);border-radius:4px;position:relative}
+#panel>div{padding:9px 12px 8px;position:relative}
+#panel>div+div{border-left:1px solid rgba(248,241,224,.14)}
+.cap{display:flex;justify-content:space-between;gap:14px;font-size:13px;line-height:1.2;margin-bottom:5px;white-space:nowrap}
+.cap span{opacity:.68}.cap b{font-weight:500;color:var(--gold)}
+.seg{display:flex;gap:2px}
+.seg button{width:44px;height:40px;border-radius:3px;display:grid;place-items:center;opacity:.72;transition:background .2s,opacity .2s}
+.seg svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.seg button:hover{opacity:1;background:rgba(248,241,224,.1)}
+.seg button[aria-checked=true]{opacity:1;background:var(--gold);color:#1a2015}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:16px;height:40px;min-width:158px;font-size:17px;font-weight:700;text-align:left;border-radius:3px}
+.pick.sm{min-width:84px}
+.pick::after{content:"";width:8px;height:8px;border:solid var(--gold);border-width:2px 2px 0 0;transform:translateY(2px) rotate(-45deg);margin-right:3px;transition:transform .2s}
+.pick[aria-expanded=true]::after{transform:translateY(-2px) rotate(135deg)}
+.menu{position:absolute;bottom:calc(100% + 8px);left:-1px;display:none;background:rgba(13,17,12,.95);border:1px solid rgba(248,241,224,.2);border-radius:4px;padding:12px;z-index:3}
+.menu.open{display:flex;gap:18px}
+.menu.right{left:auto;right:-1px}
+.menu h3{font-size:13px;font-weight:500;opacity:.68;margin:0 0 4px;padding:0 10px}
+.menu button{display:block;width:100%;min-height:40px;padding:0 10px;font-size:16px;text-align:left;white-space:nowrap;border-radius:3px}
+.menu button:hover{background:rgba(248,241,224,.1)}
+.menu button[aria-checked=true]{background:var(--gold);color:#1a2015;font-weight:700}
+
+/* the route, pulled straight */
+#line{position:relative;height:64px;margin:12px 30px 0;pointer-events:auto}
+#line .rail,#line .gone{position:absolute;left:0;top:37px;height:2px;background:rgba(248,241,224,.42);width:100%}
+#line .gone{background:var(--gold);height:4px;top:36px;width:0}
+#line button{position:absolute;top:16px;width:44px;height:44px;margin-left:-22px}
+#line button i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:#161c12;border:2px solid var(--ivory);transition:transform .15s}
+#line button.past i{background:var(--gold);border-color:var(--gold)}
+#line button:hover i,#line button:focus-visible i{transform:scale(1.5)}
+#line button span{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font-size:13px;line-height:18px;white-space:nowrap;opacity:0;transition:opacity .15s;text-shadow:0 1px 6px #000}
+#line button.end span,#line button.next span,#line button:hover span,#line button:focus-visible span{opacity:1}
+#line button.next span{color:var(--gold);font-weight:700}
+#line button:first-of-type span{left:12px;transform:none}#line button.end:last-of-type span{left:auto;right:12px;transform:none}
+#line:hover button:not(:hover):not(:focus-visible) span{opacity:0}
+#line .train{position:absolute;top:31px;width:26px;height:12px;margin-left:-23px;border-radius:2px 7px 7px 2px;background:var(--gold);border:2px solid #161c12;pointer-events:none}
+#note{position:absolute;top:14px;left:clamp(16px,2.6vw,40px);margin:0;max-width:52ch;font-size:13px;line-height:1.35;text-shadow:0 1px 5px #000a,0 0 2px #0008;transition:opacity .7s}
+/* nobody has touched anything for a while: leave the picture alone */
+.still #hud,.still #note{opacity:0}.still #view{cursor:none}
+@media(max-width:991px){#panel{width:100%;margin:0;display:grid;grid-template-columns:1fr auto}#panel>div+div{border-left:0}#panel>div:nth-child(even){border-left:1px solid rgba(248,241,224,.14)}#panel>div:nth-child(n+3){border-top:1px solid rgba(248,241,224,.14)}#panel>.pcam{order:1}#panel>.pqual{order:2}#panel>.plight{order:3}#panel>.pwea{order:4}.pick{width:100%}.pick.sm{min-width:96px}}
+@media(max-width:600px){#hud{padding-top:70px}#panel>div{padding:7px 8px 6px}.seg button{width:37px}.seg{gap:0}.menu.open{gap:4px;padding:8px}.menu button{padding:0 8px;font-size:15px}#line{margin:8px 14px 0}#line button{width:26px;margin-left:-13px}#line button span{font-size:12px}#note{font-size:12px;padding-right:16px}}
+@media(max-height:520px){#hud{padding-top:26px}#status,#lead{display:none}#line{margin-top:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -23,29 +23,25 @@
   </section>
 
   <section id="hud" class="container-fluid" aria-label="Ride information and controls">
-    <div class="row align-items-end g-3">
-      <div class="col-7 col-lg-5" id="where">
+    <div class="row align-items-end gy-3">
+      <div class="col-12 col-lg-5" id="where">
         <p id="lead">Next station</p>
         <h2 id="name">Kalady</h2>
-        <p id="ml" lang="ml">കാലടി</p>
-        <p id="facts"><b id="kmh">0</b> km/h <span></span> <b id="km">0.0</b> of 111 km</p>
-        <p id="status"></p>
+        <p id="sub"><span id="ml" lang="ml">കാലടി</span> <span id="facts"><b id="kmh">0</b> km/h, <b id="km">0.0</b> of 111 km</span></p>
       </div>
-      <div class="col-5 col-lg-3 offset-lg-4" id="mapcol">
-        <svg id="map" role="group" aria-label="Route map. Select a station to jump to it."></svg>
+      <div class="col-12 col-lg-7" id="controls">
+        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="inside">Coach aisle</option><option value="window">Window seat</option></select>
+        <select id="light" hidden><option value="night">Night</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="monsoon">Overcast</option><option value="dusk">Dusk</option></select>
+        <select id="surface" hidden><option value="2">Heavy rain</option><option value="1">After rain</option><option value="0">Dry</option></select>
+        <select id="quality" hidden><option value="auto">Auto</option><option value="light">Light</option><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">4K</option></select>
+        <div id="panel" role="toolbar" aria-label="View controls"></div>
       </div>
     </div>
-    <div class="row g-2 align-items-center" id="controls">
-      <div class="col-auto"><button id="play" type="button" aria-pressed="false">Stop</button></div>
-      <div class="col col-md-3"><label for="speed">Speed</label><input id="speed" type="range" min="20" max="160" value="95" step="5"></div>
-      <div class="col-4 col-md-auto"><label for="cam">Camera</label><select id="cam"><option value="auto">Film (all shots)</option><option value="rear">Rear following</option><option value="front">Low front</option><option value="quarter">Front three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels and rails</option><option value="static">Trackside</option><option value="aerial">Aerial</option></select></div>
-      <div class="col-4 col-md-auto"><label for="light">Light</label><select id="light"><option value="night">Night</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="monsoon">Monsoon</option><option value="dusk">Dusk</option></select></div>
-      <div class="col-4 col-md-auto"><label for="surface">Weather</label><select id="surface"><option value="2">Heavy rain</option><option value="1">After rain</option><option value="0">Dry</option></select></div>
-      <div class="col-4 col-md-auto"><label for="jump">Station</label><select id="jump"></select></div>
-      <div class="col-4 col-md-auto"><label for="quality">Quality</label><select id="quality"><option value="auto">Auto</option><option value="light">Light</option><option value="balanced">Balanced</option><option value="high">High</option></select></div>
+    <div class="row justify-content-center">
+      <div class="col-12 col-xl-10"><div id="line" role="group" aria-label="Route from Angamaly to Erumeli. Choose a station to go there."></div></div>
     </div>
+    <p id="status"></p>
   </section>
-  <button id="hide" type="button" aria-pressed="false">Hide controls</button>
   <p id="note">Imagined ride. The line follows the 14 station areas in order; scenery, stations and train are illustrative, and distances are compressed.</p>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","@pmndrs/assets/":"https://cdn.jsdelivr.net/npm/@pmndrs/assets@1.7.0/","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -78,6 +74,7 @@
 <link rel="modulepreload" href="js/storm.js">
 <link rel="modulepreload" href="js/night.js">
 <link rel="modulepreload" href="js/wet.js">
+<link rel="modulepreload" href="js/ui.js">
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

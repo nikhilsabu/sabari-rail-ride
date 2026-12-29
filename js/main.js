@@ -5,7 +5,8 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
-import {Q,pick,software,tooSlow,choose,resumeAt} from './quality.js';
+import {Q,UHD,pick,software,tooSlow,choose,resumeAt} from './quality.js';
+import {buildPanel,buildLine,sync} from './ui.js';
 import {Culler} from './cull.js';
 import {U,HAZE} from './mat.js';
 import * as R from './route.js';
@@ -13,7 +14,7 @@ import {STATIONS,START,END,place,at,clamp,mix,ss,land} from './route.js';
 import {buildTrain,TRAIN} from './train.js';
 import {Rig,DissolvePass} from './cams.js';
 import {ScenePass,LensPass,GRADE} from './cine.js';
-import {AirPass,buildRain,L as AIR} from './storm.js';
+import {AirPass,buildRain,IN,L as AIR} from './storm.js';
 import {buildNight} from './night.js';
 import {buildWet,buildSpray} from './wet.js';
 import {buildWorld} from './world.js';
@@ -78,8 +79,9 @@ async function start(){
  const night=buildNight(scene,world,train,line,small),spray=buildSpray(scene,train,small),wet=buildWet(renderer,scene,train,world.noReflect,small);world.hooks.tile=t=>wet.tag(t);
  // ---- state
  const S={wet:2,s:START+150,v:0,target:95,play:true,light:'night',yaw:0,pitch:0,zoom:1,idle:9,t:0,done:0};
- const cap=()=>Math.min(devicePixelRatio||1,Q.dpr,Math.sqrt(Q.maxPx/(innerWidth*innerHeight)));let soft=1,dpr=cap();
- function size(){const w=innerWidth,h=innerHeight;dpr=cap()*soft;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);comp.setPixelRatio(dpr);comp.setSize(w,h);wet.size(w*dpr,h*dpr);camera.aspect=w/h;grade.uniforms.px.value.set(1/(w*dpr),1/(h*dpr));camera.updateProjectionMatrix();drawMap()}
+ // start size, and the size to grow to: every pixel of the screen, up to 4K
+ const cap=()=>{const a=Math.sqrt(Q.maxPx/(innerWidth*innerHeight));return Q.fixed?a:Math.min(devicePixelRatio||1,a)},goal=()=>Q.fixed?1:Math.min(Math.max(devicePixelRatio||1,1),Math.sqrt(UHD/(innerWidth*innerHeight)))/cap();let soft=1,ceil=9,calmRun=0,dpr=cap();
+ function size(){const w=innerWidth,h=innerHeight;dpr=cap()*soft;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);comp.setPixelRatio(dpr);comp.setSize(w,h);wet.size(w*dpr,h*dpr);camera.aspect=w/h;grade.uniforms.px.value.set(1/(w*dpr),1/(h*dpr));camera.updateProjectionMatrix();}
  const dir=new THREE.Vector3();
  const envs={},lerp3=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
  // heavy weather folds any time of day into cloud, rain haze and low light
@@ -98,10 +100,11 @@ async function start(){
  function ground(x,z){const c=[];for(let i=0;i<R.N;i+=3)if(Math.abs(R.X[i]-x)<180&&Math.abs(R.Z[i]-z)<180)c.push(i);return land(x,z,c,g)}
  const rig=new Rig(train,(x,z)=>world.heightAt(x,z)??ground(x,z),TRAIN,calm);
  function shot(dt){const t=S.t,k=calm?0:1,vf=S.v/45,tall=innerHeight>innerWidth,c=rig.update(S,dt);S.w=c.w;S.c=c;T.copy(rig.T);P.copy(rig.P);
-  if(S.yaw||S.pitch||S.zoom!==1){off.subVectors(P,T);sph.setFromVector3(off);sph.theta+=S.yaw;sph.phi=clamp(sph.phi+S.pitch,.12,1.56);sph.radius*=S.zoom;P.copy(T).add(off.setFromSpherical(sph));const h=(world.heightAt(P.x,P.z)??ground(P.x,P.z))+Math.max(.35,Math.min(c.min,1.4));if(P.y<h)P.y=h}
-  camera.position.copy(P);if(k){const a=(.006+.010*vf)*(rig.name==='wheels'?.35:rig.name==='static'?.12:1);camera.position.y+=Math.sin(t*19)*a*.5+Math.sin(t*31)*a*.3;camera.position.x+=Math.sin(t*23)*a*.35}
-  camera.lookAt(T);if(tall)camera.rotateX(-.16);if(k)camera.rotateZ(Math.sin(t*.9)*.0014+c.roll);
-  const f=c.fov+(tall?15:0);if(Math.abs(f-camera.fov)>.02){camera.fov=f;camera.updateProjectionMatrix()}camera.updateMatrixWorld();
+  if(c.in){const M=cabin.car.matrix,e=c.eye;P.set(e[0],e[1],e[2]);off.set(e[3],e[4],e[5]).sub(P);sph.setFromVector3(off);sph.theta-=S.yaw;sph.phi=clamp(sph.phi-S.pitch,.35,2.6);T.copy(P).add(off.setFromSpherical(sph));if(k){P.y+=(Math.sin(t*9.7)*.0022+Math.sin(t*23)*.0007)*vf*2;P.x+=Math.sin(t*6.1)*.0018*vf*2}P.applyMatrix4(M);T.applyMatrix4(M)}
+  else if(S.yaw||S.pitch||S.zoom!==1){off.subVectors(P,T);sph.setFromVector3(off);sph.theta+=S.yaw;sph.phi=clamp(sph.phi+S.pitch,.12,1.56);sph.radius*=S.zoom;P.copy(T).add(off.setFromSpherical(sph));const h=(world.heightAt(P.x,P.z)??ground(P.x,P.z))+Math.max(.35,Math.min(c.min,1.4));if(P.y<h)P.y=h}
+  camera.position.copy(P);if(k&&!c.in){const a=(.006+.010*vf)*(rig.name==='wheels'?.35:rig.name==='static'?.12:1);camera.position.y+=Math.sin(t*19)*a*.5+Math.sin(t*31)*a*.3;camera.position.x+=Math.sin(t*23)*a*.35}
+  if(c.in)camera.up.set(0,1,0).transformDirection(cabin.car.matrix);camera.lookAt(T);camera.up.set(0,1,0);if(tall&&!c.in)camera.rotateX(-.16);if(k)camera.rotateZ(Math.sin(t*.9)*.0014+c.roll);
+  const f=c.in?clamp((c.fov+(tall?12:0))*S.zoom,24,86):c.fov+(tall?15:0);if(Math.abs(f-camera.fov)>.02){camera.fov=f;camera.updateProjectionMatrix()}camera.updateMatrixWorld();
   if(rig.cutNow)lens.fresh=true;dis.set(rig.capture,rig.post);
   // shadows hug the visible part of the train
   const cs=S.w.sun;place(cs,0,0,T);const tx=SR*2/SH;const m=sc.matrixWorldInverse;sun.target.position.copy(T);
@@ -114,27 +117,20 @@ async function start(){
  canvas.addEventListener('pointermove',e=>{const p=drag.get(e.pointerId);if(!p)return;S.idle=0;if(drag.size===1){S.yaw-=(e.clientX-p[0])*.005;S.pitch=clamp(S.pitch-(e.clientY-p[1])*.004,-1.2,.5)}p[0]=e.clientX;p[1]=e.clientY;if(drag.size===2){const [a,b]=[...drag.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)S.zoom=clamp(S.zoom*pinch/d,.55,3);pinch=d}});
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{drag.delete(e.pointerId);pinch=0});
  canvas.addEventListener('wheel',e=>{e.preventDefault();S.zoom=clamp(S.zoom*Math.exp(e.deltaY*.001),.55,3)},{passive:false});
- const play=v=>{S.play=v;$('play').textContent=v?'Stop':'Start';$('play').setAttribute('aria-pressed',!v)};
- $('play').onclick=()=>play(!S.play);$('speed').oninput=e=>S.target=+e.target.value;
- $('cam').onchange=e=>{rig.set(e.target.value);S.yaw=S.pitch=0;S.zoom=1};$('light').onchange=e=>light(e.target.value);
+ $('cam').onchange=async e=>{const n=e.target.value;S.yaw=S.pitch=0;S.zoom=1;if(/inside|window/.test(n)&&!rig.ready){await openCoach();if($('cam').value!==n)return}rig.set(n)};$('light').onchange=e=>light(e.target.value);
  $('surface').onchange=e=>{S.wet=+e.target.value;light(S.light)};
- $('quality').value=pick;$('quality').options[0].textContent='Auto ('+Q.name+')';if(software)$('note').textContent='Your browser is drawing this without the graphics card, so it will be slow. Turn on graphics acceleration in the browser settings, then restart the browser.';$('quality').onchange=e=>choose(e.target.value,S.s);
- $('hide').onclick=()=>{const b=document.body.classList.toggle('bare');$('hide').textContent=b?'Show controls':'Hide controls';$('hide').setAttribute('aria-pressed',b)};
- $('jump').innerHTML=STATIONS.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');$('jump').onchange=e=>jump(+e.target.value);
- addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName)||e.target.closest?.('.st'))return;if(e.code==='Space'){e.preventDefault();play(!S.play)}const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial'}[e.code];if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
+ $('quality').value=pick;buildPanel();if(software)$('note').textContent='Your browser is drawing this without the graphics card, so it will be slow. Turn on graphics acceleration in the browser settings, then restart the browser.';$('quality').onchange=e=>choose(e.target.value,S.s);
+ addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName))return;const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial',Digit8:'inside',Digit9:'window'}[e.code];if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
  let busy=false;async function jump(i){if(busy)return;busy=true;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,480));S.s=Math.max(START+150,STATIONS[i].s-(i===13?230:120));S.done=0;S.v=S.play?S.target/3.6*.6:0;S.yaw=S.pitch=0;rig.jumped();place(S.s-60,0,0,T);world.stream(T.x,T.z,1400);belt.replant();await tick();$('fade').classList.remove('on');busy=false}
 
- // ---- route map in the true shape of the line
- let dot,donePath,plen;
- function drawMap(){const e=$('map'),w=e.clientWidth||200,h=e.clientHeight||200;let a=1e9,b=-1e9,c=1e9,d=-1e9;const i0=START/3|0,i1=END/3|0;for(let i=i0;i<=i1;i++){a=Math.min(a,R.X[i]);b=Math.max(b,R.X[i]);c=Math.min(c,R.Z[i]);d=Math.max(d,R.Z[i])}
-  const pad=12,k=Math.min((w-pad*2)/(b-a),(h-pad*2)/(d-c)),ox=w-pad-(b-a)*k,q=i=>[ox+(R.X[i]-a)*k,pad+(R.Z[i]-c)*k];e.setAttribute('viewBox',`0 0 ${w} ${h}`);let p='';for(let i=i0;i<=i1;i+=12){const [x,y]=q(i);p+=(p?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
-  e._q=q;e.innerHTML=`<path d="${p}" stroke="#0009" stroke-width="7"/><path d="${p}" stroke="#f8f1e0" stroke-width="2"/><path id="dn" d="${p}" stroke="#e8bd62" stroke-width="4"/>`+STATIONS.map((s,i)=>{const [x,y]=q(s.s/3|0),L=i===0||i===13;return`<g class="st" tabindex="0" role="button" aria-label="Go to ${s.name}" data-i="${i}"><title>${s.name}</title><circle cx="${x}" cy="${y}" r="11" fill="transparent"/><circle cx="${x}" cy="${y}" r="3.6" fill="#1c2419" stroke="#f8f1e0" stroke-width="1.6"/>${L?(i===7?`<text x="${x+10}" y="${y-6}" ${x+75>w?`text-anchor="end" dx="-18"`:''}>${s.name}</text>`:`<text x="${x-(i?10:-10)}" y="${y+(i?4:-7)}" text-anchor="${i?'end':'start'}">${s.name}</text>`):''}</g>`}).join('')+'<circle id="dot" r="6.5" fill="#e8bd62" stroke="#1c2419" stroke-width="2"/>';
-  dot=$('dot');donePath=$('dn');plen=donePath.getTotalLength();
-  e.onclick=v=>{const t=v.target.closest('.st');t&&jump(+t.dataset.i)};e.onkeydown=v=>{const t=v.target.closest('.st');if(t&&(v.key==='Enter'||v.key===' ')){v.preventDefault();jump(+t.dataset.i)}}}
- let last='';function hud(){const s=S.s,[x,y]=$('map')._q(clamp(s/3|0,0,R.N-1));dot.setAttribute('cx',x);dot.setAttribute('cy',y);donePath.style.strokeDasharray=`${plen*clamp((s-START)/(END-START))} ${plen}`;
+ // ---- the route as one straight line
+ const route=buildLine(STATIONS,START,END,i=>jump(i));
+ let last='';function hud(){const s=S.s;
   $('kmh').textContent=Math.round(S.v*3.6);$('km').textContent=R.realKm(s-10).toFixed(1);
-  let i=STATIONS.findIndex(t=>s<t.s+95);if(i<0)i=13;const t=STATIONS[i],here=Math.abs(s-t.s)<96,k=i+(here?'h':'')+(S.done?'d':'');if(k!==last){last=k;$('lead').textContent=S.done?'End of the line':here?'Now passing':'Next station';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025';if(document.activeElement!==$('jump'))$('jump').value=i}}
+  let i=STATIONS.findIndex(t=>s<t.s+95);if(i<0)i=13;const t=STATIONS[i],here=Math.abs(s-t.s)<96,k=i+(here?'h':'')+(S.done?'d':'');if(k!==last){last=k;$('lead').textContent=S.done?'End of the line':here?'Now passing':'Next station';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025';}route(s,i);sync()}
 
+ // ---- the coach interior is fetched and prepared while the ride is already running
+ let cabin=null,opening=null;const openCoach=()=>opening||(opening=import('./inside.js').then(async m=>{const C=m.buildInside(train,4);scene.add(C.root);C.root.visible=true;const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(C.root,camera,scene);renderer.setRenderTarget(keep);C.root.visible=false;await Promise.race([p,new Promise(r=>setTimeout(r,20000))]);cabin=C;window.ride.cabin=C;rig.ready=true}).catch(e=>{opening=null;console.warn('Coach interior not loaded',e)}));rig.car=train.cons[4];
  // ---- loop
  let fr=0,prev=0,acc=0,nf=0,tn=0;const cull=new Culler(camera);for(const P of belt.pools)P.I.forEach((I,i)=>{const t=P.name==='trees';cull.add(I,{src:P.src,lite:I.userData.lite,near:P.name==='grass'?Math.min(75,Q.belt*1.2):Q.belt,far:P.name==='grass'?(Q.lite?75:230):P.name==='bushes'?(Q.lite?210:640):760,shade:t?60:0})});for(const I of [...world.rows,...line.rows])cull.add(I,{far:!Q.lite?900:I.geometry.attributes.position.count>6000?260:520,shade:70});
  const fixed=scene.children.filter(o=>o.isMesh&&!o.isInstancedMesh&&o.frustumCulled&&o.geometry.attributes.position.count>8&&!o.material.isShaderMaterial).map(o=>{o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere,ground=world.noReflect[0]===o.material||world.noReflect[3]===o.material;return[o,b.center.x,b.center.z,b.radius+(ground?2600:Q.lite?650:1100)]});const tx=new THREE.Vector3(1e9,0,0);
@@ -143,23 +139,24 @@ async function start(){
   let want=S.play?S.target/3.6:0;let sd=1e9;for(const t of STATIONS)sd=Math.min(sd,Math.abs(t.s+20-S.s));want*=mix(.62,1,ss(90,430,sd));const left=END+70-S.s;want=Math.min(want,Math.sqrt(Math.max(0,2*.55*(left-1))));
   const D=train.dyn;if(Math.abs(D.front-S.s)>.6||Math.abs(D.v[0]-S.v)>.5)D.reset(S.s,S.v);S.s=D.step(dt,want);S.v=D.v[0];
   if(left<2.2&&S.v<.6&&!S.done){S.done=1;S.wait=0}if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
-  S.idle+=dt;if(S.idle>4&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
+  S.idle+=dt;if(S.idle>(S.c?.in?25:4)&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
  function draw(dt){train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail);shot(dt);const w=S.w,c=S.c;
   world.sleepers(c.s+(w.look<c.s?-90:40));if(belt.update(w.belt,w.stone))cull.dirty=true;cull.update(rig.cutNow);if(tx.distanceToSquared(camera.position)>900)trim();night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
   grade.uniforms.t.value=S.t%7;lens.d.focus.value.set(c.fn,c.ff);lens.m.uS.value=S.s;at(S.s,o);lens.m.uMove.value.set(o.tx,0,o.tz).multiplyScalar(S.s-(S.ps??S.s));if(Math.abs(S.s-(S.ps??S.s))>4)lens.fresh=true;S.ps=S.s;lens.m.amt.value=calm?0:.5*clamp(.0167/Math.max(dt,.004),.35,1.6);
   U.uWet.value=S.wet?1:0;U.uSpeed.value=S.v;rain.update(S.s,S.v,camera,w.splash,night.lamp.map(l=>l.position),dt,S.t,innerHeight*dpr);air.u.uS.value=S.s;air.u.uSpd.value=S.v;place(w.look,0,-1.15,P);air.u.uGy.value=P.y;
-  spray.update(S.s,S.v);wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===1||rig.cutNow;comp.render(dt)}
+  if(cabin){const v=!!c.in;cabin.show(v);cabin.update(S.t,S.s,renderer.toneMappingExposure,U.uNight.value>0);IN.uIn.value=v?1:0;if(v){IN.uCar.value.copy(cabin.u.uBack.value);lens.d.focus.value.set(.3,120)}}
+  spray.update(S.s,S.v);if(c.in)spray.mesh.visible=false;wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===1||rig.cutNow;comp.render(dt)}
  function loop(n){requestAnimationFrame(loop);const gap=n-prev;if(prev&&gap<11.5)return;const dt=Math.min(.05,gap/1000||.016);
-  if(!document.hidden&&prev&&gap<2500){if(tn<8)tn++;else{acc+=gap;nf++;if(nf>=40||acc>1500){const ms=acc/nf;acc=nf=0;if(ms>27)ease(ms)}}}prev=n;step(dt);draw(dt);hud()}
+  if(!document.hidden&&prev&&gap<2500){if(tn<8)tn++;else{acc+=gap;nf++;if(nf>=40||acc>1500){const ms=acc/nf;acc=nf=0;if(Q.fixed)calmRun=0;else if(ms>27){if(soft>1){ceil=soft*.9;soft=Math.max(1,soft/1.22);size();tn=2}else ease(ms);calmRun=0}else if(ms<19&&!stage){if(++calmRun>=2&&soft*1.02<Math.min(goal(),ceil)){soft=Math.min(goal(),ceil,soft*1.22);size();calmRun=0;tn=2}}}}}prev=n;step(dt);draw(dt);hud()}
  // too slow: fewer pixels first, then the costly effects one at a time
- let stage=0;function ease(ms){tn=4;if(soft>.62){soft=Math.max(.6,soft*Math.max(.72,Math.sqrt(25/ms)));size();return}
-  stage++;if(stage===1){world.lite.on=1;lens.enabled=false;tooSlow()}else if(stage===2){air.scale=Math.min(air.scale,.2);bloom.enabled=false;size()}else if(stage===3){wet.rate=4}else if(stage===4){soft=.48;size()}}
- if(calm)$('cam').value='rear';rig.set($('cam').value);S.wet=+$('surface').value;$('speed').value=S.target;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
+ let stage=0;function ease(ms){tn=4;if(soft>.82){soft=Math.max(.8,soft*Math.max(.8,Math.sqrt(25/ms)));size();return}
+  stage++;if(stage===1){world.lite.on=1;lens.enabled=false;view.rt.samples=2;view.rt.dispose();tooSlow()}else if(stage===2){air.scale=Math.min(air.scale,.2);bloom.enabled=false;size()}else if(stage===3){wet.rate=4}else if(stage<8){soft*=.86;size()}}
+ if(calm||/inside|window/.test($('cam').value))$('cam').value=calm?'rear':'auto';rig.set($('cam').value);S.wet=+$('surface').value;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
  await bar(66,'Planting palms');{const at0=resumeAt();if(at0>START+150&&at0<END-120)S.s=at0}place(S.s-60,0,0,T);const need=Q.lite?430:640;for(let k=0;k<40;k++){world.stream(T.x,T.z,60);await bar(Math.min(84,66+k*2));if(world.nearest()>need)break}
  // shaders must be prepared for the buffer they will draw into, or the browser has to build them all again
  async function prepare(){const P=new THREE.Scene(),g=new THREE.PlaneGeometry(1,1);for(const m of [air.q.material,air.c.material,lens.dof.material,lens.mb.material,...Object.values(bloom).filter(m=>m?.isMaterial),...(bloom.separableBlurMaterials||[])])if(m.fragmentShader)P.add(new THREE.Mesh(g,m));
   const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const jobs=[renderer.compileAsync(scene,camera),renderer.compileAsync(fx,camera),renderer.compileAsync(P,camera)];renderer.setRenderTarget(keep);
   let done=false;const all=Promise.all(jobs).then(()=>done=true),t0=performance.now();while(!done&&performance.now()-t0<60000){await Promise.race([all,new Promise(r=>setTimeout(r,250))]);$('loadbar').style.width=88+8*(1-Math.exp(-(performance.now()-t0)/9000))+'%'}}
  S.v=S.target/3.6*.6;window.ride={cull,rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{soft=v/cap();size()}};
- train.update(S.s,0);belt.update(S.s-300,S.s);cull.dirty=true;await bar(88,'Preparing light and weather');await prepare();draw(.016);await bar(96);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true}
+ train.update(S.s,0);belt.update(S.s-300,S.s);cull.dirty=true;await bar(88,'Preparing light and weather');await prepare();draw(.016);await bar(96);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true;if(!window.RIDE_TEST)setTimeout(openCoach,6000);window.ride.openCoach=openCoach}
 start().catch(e=>{console.error(e);$('loadmsg').textContent='The scene could not start: '+e.message});
