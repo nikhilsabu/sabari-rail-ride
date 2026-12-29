@@ -1,12 +1,13 @@
 // The camera: scene buffer, depth of field, shutter blur, and the final film grade.
 import * as THREE from 'three';
+import {Q} from './quality.js';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const quad=(uniforms,fragmentShader)=>new FullScreenQuad(new THREE.ShaderMaterial({uniforms,vertexShader:VS,fragmentShader,depthTest:false,depthWrite:false}));
 
 // multisampled scene image with a depth texture of its own, so every later pass can trust the depth
 export class ScenePass extends Pass{constructor(scene,camera){super();this.scene=scene;this.camera=camera;this.needsSwap=false;
-  this.rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:4,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)})}
+  this.rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:Q.msaa,depthTexture:new THREE.DepthTexture(4,4,THREE.UnsignedIntType)})}
  setSize(w,h){this.rt.setSize(w,h)}
  render(r){r.setRenderTarget(this.rt);r.clear();r.render(this.scene,this.camera)}}
 

@@ -2,6 +2,7 @@
 // flanks and glass; and wheel spray. Both images are mip-mapped, so roughness picks how blurred they look.
 import * as THREE from 'three';
 import {U} from './mat.js';
+import {Q} from './quality.js';
 import * as R from './route.js';
 import {L,LIT} from './storm.js';
 import {place,at,clamp,mix,BR,DS,N,RIVERS} from './route.js';
@@ -36,10 +37,10 @@ export function buildWet(renderer,scene,train,skip,small){
   at(s,o);const side=Math.sign((camera.position.x-o.x)*o.rx+(camera.position.z-o.z)*o.rz)||1;place(s,side*2.3,2.5,pc.position);v.subVectors(pc.position,camera.position);v.y*=.4;v.normalize();a.set(o.rx*side,0,o.rz*side);const k=v.dot(a);v.addScaledVector(a,-2*Math.min(k,0));v.addScaledVector(a,.55).normalize();v.y+=.10;
   pc.up.set(0,1,0);pc.lookAt(b.copy(pc.position).add(v));pc.updateMatrixWorld();pc.matrixWorldInverse.copy(pc.matrixWorld).invert();U.uProbeM.value.copy(bias).multiply(pc.projectionMatrix).multiply(pc.matrixWorldInverse);
   renderer.setRenderTarget(B);renderer.clear();renderer.render(scene,pc)}
- return{A,B,tag,size(w,h){const k=small?.42:.6;A.setSize(Math.max(64,w*k|0),Math.max(64,h*k|0));U.uReflLod.value=Math.log2(Math.max(A.width,A.height))-10},
+ return{A,B,tag,size(w,h){const k=Q.mirror;A.setSize(Math.max(64,w*k|0),Math.max(64,h*k|0));U.uReflLod.value=Math.log2(Math.max(A.width,A.height))-10},
   update(camera,sGround,sTrain,dt,slow){frame++;if(!U.uWet.value){off();return}
-   const keep=renderer.getRenderTarget(),sh=renderer.shadowMap.autoUpdate,doA=!slow||frame%2,doB=slow?frame%2===0:true;renderer.shadowMap.autoUpdate=false;off();let ok=true;
-   if(doA||!this.ok)ok=this.ok=mirror(camera,sGround,dt);if(doB)probe(camera,sTrain);
+   const keep=renderer.getRenderTarget(),sh=renderer.shadowMap.autoUpdate,doA=!slow||frame%2,doB=slow?frame%(Q.probe?2:6)===0||!this.pb:true;renderer.shadowMap.autoUpdate=false;off();let ok=true;
+   if(doA||!this.ok)ok=this.ok=mirror(camera,sGround,dt);if(doB){probe(camera,sTrain);this.pb=1}
    renderer.setRenderTarget(keep);renderer.shadowMap.autoUpdate=sh;U.uRefl.value=A.texture;U.uProbe.value=B.texture;U.uReflOn.value=this.ok?1:0;U.uProbeOn.value=1}}}
 
 // ---- wheel spray: droplets thrown off every wheel and a fine mist that hangs behind it

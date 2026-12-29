@@ -35,7 +35,6 @@ gl_FragColor.a=1.-clamp(gGl,0.,1.)*(1.-ff);
 #endif`;
 // lights out of range cost nothing
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/RE_Direct\( directLight, ([^;]+)\);/g,'if(directLight.visible){RE_Direct( directLight, $1);}');
-let id=0;
 const DAMP=`{float gWet=uWet;vec3 nW=inverseTransformDirection(normal,viewMatrix);
 #if WETM==0||WETM==1
  float up=smoothstep(-.3,.7,nW.y);diffuseColor.rgb*=mix(1.,.70,gWet*(.35+.65*up)*(1.-metalnessFactor));roughnessFactor=mix(roughnessFactor,max(.10,roughnessFactor*.46),gWet*(.3+.7*up));
@@ -70,7 +69,8 @@ const SPEC=`#include <lights_fragment_maps>
  }
 #endif
 #endif`;
-export function M(m,fn){const w=m.userData.wet||0,k='m'+(fn?++id:0);if(m.isMeshStandardMaterial)m.defines.WETM=w;m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);fn&&fn(s);if(!m.isMeshStandardMaterial)return;
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=h*33^s.charCodeAt(i);return(h>>>0).toString(36)};
+export function M(m,fn){const w=m.userData.wet||0,k='m'+(fn?hash(fn.toString()):0)+(m.userData.sk||'');if(m.isMeshStandardMaterial)m.defines.WETM=w;m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);fn&&fn(s);if(!m.isMeshStandardMaterial)return;
  if(w===2){s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWetUv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWetUv=vec2(position.z,position.y);');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vWetUv;')}
  s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',DAMP).replace('#include <lights_fragment_maps>',SPEC)};m.customProgramCacheKey=()=>k;return m}
 export const glow=m=>{m.defines={...(m.defines||{}),GLOW:1};return m};
@@ -133,7 +133,7 @@ export function blade(){const [c,g]=cv(256,1024),r=rng(15);const edge=(s,t)=>128
 export function tuft(){const [c,g]=cv(256,256),r=rng(13);for(let k=0;k<120;k++){const x=30+r()*196,l=70+r()*165,b=(r()-.5)*110,w=2+r()*3.4;const q=g.createLinearGradient(0,256,0,256-l);const h=r()<.2?52:74+r()*24;q.addColorStop(0,hsl(h,34,12));q.addColorStop(1,hsl(h,44,34+r()*12));g.fillStyle=q;g.beginPath();g.moveTo(x-w,256);g.quadraticCurveTo(x,256-l*.6,x+b,256-l);g.quadraticCurveTo(x+w*1.6,256-l*.5,x+w,256);g.fill()}return leafTex(c,[74,92,36])}
 
 // foliage: sways, keeps its own normals, glows when the sun is behind it
-export function foliage(map,o={}){const {sway=.012,...rest}=o;return std({userData:{wet:3},map,alphaTest:.3,alphaToCoverage:true,side:THREE.DoubleSide,roughness:.72,envMapIntensity:.55,...rest},s=>{
+export function foliage(map,o={}){const {sway=.012,...rest}=o;return std({userData:{wet:3,sk:'s'+sway},map,alphaTest:.3,alphaToCoverage:true,side:THREE.DoubleSide,roughness:.72,envMapIntensity:.55,...rest},s=>{
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT,uWind;')
   .replace('#include <begin_vertex>',`vec3 transformed=position;
   #ifdef USE_INSTANCING
