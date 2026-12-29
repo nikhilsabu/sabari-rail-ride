@@ -24,7 +24,7 @@ Then open the address shown (for Python, http://localhost:8000). An internet con
 
 | Control | What it does |
 | --- | --- |
-| Camera | Film mode, seven outside shots, on the platform, at the doors, coach aisle and window seat |
+| Camera | Film mode, seven outside shots, on the platform, at the doors, coach aisle, window seat, and Walk around |
 | Light | Night, morning, midday, overcast, dusk |
 | Weather | Heavy rain, after rain, dry |
 | Journey | Highlights shows the stretch around each station and skips the rest. Whole line runs the full distance, at least an hour, plus the stops. At stations sets how long the train stands: 15 seconds, 30 seconds, 1 minute, or pass through |
@@ -36,6 +36,10 @@ Then open the address shown (for Python, http://localhost:8000). An internet con
 Camera keys: `0` film, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` three-quarter, `6` trackside, `7` aerial, `8` coach aisle, `9` window seat, `P` on the platform, `O` at the doors. `L` is Leave now. The controls fade after a few quiet seconds and return with any movement.
 
 Dry weather at midday is the lightest combination for slower machines.
+
+## Walk around
+
+Choose **Walk around** in the Camera menu, or press `C`. `W A S D` or the arrow keys walk, `Shift` runs, drag or click to look, `Esc` frees the mouse, `E` sits, stands or goes to the next coach, and `C` changes view. On a phone, use the pad to walk, drag to look, and the button to act. While you are on a platform the train waits for you, unless you choose Leave now.
 
 ## Files
 
@@ -59,6 +63,7 @@ Dry weather at midday is the lightest combination for slower machines.
 | `js/stops.js` | Station stops: braking, doors, waiting and departure |
 | `js/body.js` | The people: body shapes, clothes, faces, luggage and poses |
 | `js/folk.js` | What passengers do: waiting, queueing, getting off and on, finding a seat |
+| `js/walk.js` | Walking: movement, collisions, seats and the on-screen controls |
 | `js/cams.js` | Camera shots, crane moves and dissolves |
 | `js/mat.js`, `js/pbr.js` | Shared materials, painted textures and carriage glass |
 | `js/wet.js` | Puddle and train reflections, and wheel spray |

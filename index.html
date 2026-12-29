@@ -30,7 +30,7 @@
         <p id="sub"><span id="ml" lang="ml">കാലടി</span> <span id="facts"><b id="kmh">0</b> km/h, <b id="km">0.0</b> of 111 km</span> <button id="leave" type="button" hidden>Leave now</button></p>
       </div>
       <div class="col-12 col-xl-8" id="controls">
-        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="platform">On the platform</option><option value="doors">At the doors</option><option value="inside">Coach aisle</option><option value="window">Window seat</option></select>
+        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="platform">On the platform</option><option value="doors">At the doors</option><option value="inside">Coach aisle</option><option value="window">Window seat</option><option value="walk">Walk around</option></select>
         <select id="light" hidden><option value="night">Night</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="monsoon">Overcast</option><option value="dusk">Dusk</option></select>
         <select id="surface" hidden><option value="2">Heavy rain</option><option value="1">After rain</option><option value="0">Dry</option></select>
         <select id="journey" hidden><option value="cine">Highlights</option><option value="real">Whole line</option></select>
@@ -43,6 +43,13 @@
       <div class="col-12 col-xl-10"><div id="line" role="group" aria-label="Route from Angamaly to Erumeli. Choose a station to go there."></div></div>
     </div>
     <p id="status"></p>
+  </section>
+  <section id="walkui" aria-label="Walking controls">
+    <i id="dot"></i>
+    <p id="whint" role="status" hidden></p>
+    <button id="act" type="button" hidden><kbd>E</kbd><span></span></button>
+    <div id="pad" aria-hidden="true"><i></i></div>
+    <div id="wtop"><button id="wmore" type="button" aria-expanded="false">Controls</button><button id="wfilm" type="button">Stop walking</button></div>
   </section>
   <p id="note">The line, hills, rivers, roads and buildings follow real map data. Beyond Kalady the railway is only proposed: its stations, bridges, tunnels and trees here are imagined. <span id="credit">Map data © OpenStreetMap contributors via Overture Maps; Copernicus DEM; ESA WorldCover 2021.</span></p>
 </main>
@@ -80,6 +87,7 @@
 <link rel="modulepreload" href="js/stops.js">
 <link rel="modulepreload" href="js/body.js">
 <link rel="modulepreload" href="js/folk.js">
+<link rel="modulepreload" href="js/walk.js">
 <link rel="modulepreload" href="js/cine.js">
 <link rel="modulepreload" href="js/storm.js">
 <link rel="modulepreload" href="js/night.js">

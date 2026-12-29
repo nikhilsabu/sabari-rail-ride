@@ -72,3 +72,23 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:600px){#hud{padding-top:70px}#panel>div{padding:7px 7px 6px}.pick{font-size:15px}.seg button{width:34px}.seg{gap:0}.pwea .cap span{display:none}.menu.open{gap:4px;padding:8px}.menu button{padding:0 8px;font-size:15px}#line{margin:8px 14px 0}#line button{width:24px;margin-left:-12px}#line button span{font-size:12px}#note{font-size:12px;padding-right:16px}}
 @media(max-height:520px){#hud{padding-top:26px}#status{display:none}#line{margin-top:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* walking: only what you need, out of the way */
+#walkui{display:none}
+.walk #walkui{display:block;position:absolute;inset:0;pointer-events:none}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:var(--ivory);opacity:.55;box-shadow:0 0 3px #000}
+#whint{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:max-content;max-width:min(88vw,46ch);margin:0;padding:9px 16px;border-radius:3px;background:rgba(16,20,14,.72);text-align:center}
+#whint[hidden],#act[hidden]{display:none}
+#walkui button{pointer-events:auto;min-height:44px;padding:0 16px;border:1px solid rgba(248,241,224,.28);border-radius:3px;background:rgba(16,20,14,.62);color:var(--ivory);font:600 16px/1 "Anek Latin",system-ui,sans-serif;cursor:pointer}
+#walkui button:hover{border-color:var(--gold);color:var(--gold)}#walkui button:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
+#walkui #act{position:absolute;left:50%;top:calc(50% + 54px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;border-color:var(--gold)}#walkui #act[hidden]{display:none}
+#act kbd{font:700 14px/1 "Anek Latin",system-ui,sans-serif;padding:5px 8px;border-radius:2px;background:var(--gold);color:#161c12}
+#wtop{position:absolute;right:clamp(12px,2.6vw,40px);top:14px;display:flex;gap:8px}
+#pad{display:none;position:absolute;left:22px;bottom:26px;width:132px;height:132px;border-radius:50%;border:1px solid rgba(248,241,224,.35);background:rgba(16,20,14,.38);pointer-events:auto;touch-action:none}
+#pad i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:rgba(248,241,224,.62)}
+.touch #pad{display:block}.touch #act kbd{display:none}.touch #walkui #act{left:auto;right:22px;top:auto;bottom:64px;transform:none;min-height:56px}
+.walk:not(.full) #hud{inset:0 0 auto;padding:14px clamp(16px,2.6vw,40px) 40px;background:linear-gradient(to bottom,rgba(10,14,9,.66),transparent);opacity:1}
+.walk:not(.full) #controls,.walk:not(.full) #line,.walk:not(.full) #status,.walk #note{display:none}
+.walk:not(.full) #name{font-size:clamp(24px,2.6vw,34px)}
+.walk.full #act,.walk.full #pad,.walk.full #dot{display:none!important}
+@media(max-width:600px){.walk:not(.full) #hud{padding-top:66px}#whint{top:32%}}

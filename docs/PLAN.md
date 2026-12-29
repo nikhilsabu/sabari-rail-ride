@@ -87,3 +87,6 @@ The train stops by itself at all 14 stations (`js/stops.js`), following the 12 s
 ## Phase 6 status: done
 Passengers (`js/body.js`, `js/folk.js`): each has an origin, destination, coach, door and seat for the whole trip. Test: a full run of 14 stops plus five short stops. The head count balanced (start + boarded - left = aboard), nobody shared a seat, and nobody was in a doorway while the train moved or the doors were shut. Cost on the test machine: about 1 ms of script a frame.
 Not yet: the people seen through coach windows from outside are still painted shapes, not the actual passengers (phase 7 with the interiors); tea and snacks (phase 8); voices (phase 9); umbrellas; standing passengers; porters.
+
+## Phase 7 status: done
+Walk around (`js/walk.js`): platforms, open coach doorways, all six coaches, any free seat and the benches. The windows now show the passengers who really sit there. Test: 80,000 random steps with no forbidden place reached and 231 door crossings. Known limits: every coach has the same sleeper-class interior, including the two AC coaches; going from coach to coach uses a short fade; footbridge, platform 2 and the inside of station buildings are not open.

@@ -24,7 +24,7 @@ function strip(s,y0,y1,z0,z1){const ys=[y0,...PR.map(p=>p[1]).filter(y=>y>y0+.00
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g}
 
 const GLSL=`
-uniform mat4 uBack;uniform vec3 uTube,uSky,uSunL,uSunC,uWarm;uniform float uTime,uMove,uExp;
+uniform mat4 uBack;uniform vec3 uTube,uSky,uSunL,uSunC,uWarm;uniform float uTime,uMove,uExp,uOpen;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return n2(p)*.5+n2(p*2.1+7.)*.27+n2(p*4.3+3.)*.15+n2(p*9.1)*.08;}
@@ -47,7 +47,7 @@ const FS=`varying vec3 vP,vN,vC,vW;varying vec2 vS;${GLSL}
 #ifdef PLATE
 uniform sampler2D tP;
 #endif
-void main(){vec3 p=vP,n=normalize(vN);vec3 eye=(uBack*vec4(cameraPosition,1.)).xyz,v=normalize(eye-p);if(dot(n,v)<0.)n=-n;float D=distance(eye,p);
+void main(){vec3 p=vP,n=normalize(vN);if(uOpen>0.&&p.x<-1.40&&p.y>1.285&&p.y<3.19&&abs(abs(p.z)-10.7)<.405)discard;vec3 eye=(uBack*vec4(cameraPosition,1.)).xyz,v=normalize(eye-p);if(dot(n,v)<0.)n=-n;float D=distance(eye,p);
  int kind=int(vS.y+.5);float ro=vS.x;vec3 c=vC;float met=0.,ao=1.,fine=smoothstep(9.,1.5,D);
  vec2 q=abs(n.y)>.7?p.xz:abs(n.x)>.7?p.zy:p.xy;
  if(kind==${TUBE}){gl_FragColor=vec4(uTube*c*2.3/uExp,.12);return;}
@@ -75,9 +75,9 @@ void main(){vec3 p=vP,n=normalize(vN);vec3 eye=(uBack*vec4(cameraPosition,1.)).x
   float e=sh/(d2+.10);dif+=vec3(nl*e*(l.y>-.02?1.:.35));
   // highlight from the lit length of the tube
   vec3 b=lp;b.z+=clamp(p.z+r.z*d-z,-.30,.30);vec3 m=normalize(b-p),hh=normalize(m+v);float nh=max(dot(n,hh),0.),gg=a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.));vec3 fr=f0+(1.-f0)*pow(1.-max(dot(m,hh),0.),5.);spe+=fr*min(gg,26.)*max(dot(n,m),0.)*e*.10;}
- dif*=.30;vec3 lit=uTube*(dif+.16)*mix(.10,1.,room);spe*=uTube*room;
+ dif*=.30;vec3 lit=uTube*(dif+.16)*mix(.30,1.,room);spe*=uTube*room;
  // warm bulb in each vestibule
- {vec3 lp=vec3(0.,3.5,sign(p.z)*10.5),l=lp-p;float d2=dot(l,l);float seen=max(1.-room,smoothstep(.42,.25,abs(p.x+(0.-p.x)*0.))*smoothstep(3.4,.4,9.2-abs(p.z))*step(p.y,3.2));lit+=uWarm*max(dot(n,normalize(l))*.8+.2,0.)*seen/(d2+.35)*1.1;}
+ {vec3 lp=vec3(0.,3.5,sign(p.z)*10.5),l=lp-p;float d2=dot(l,l);float seen=max(1.-room,smoothstep(.42,.25,abs(p.x+(0.-p.x)*0.))*smoothstep(3.4,.4,9.2-abs(p.z))*step(p.y,3.2));lit+=mix(uWarm,vec3(uWarm.r)*vec3(1.,.82,.62),1.-room)*max(dot(n,normalize(l))*.8+.2,0.)*seen/(d2+.55)*mix(1.1,2.3,1.-room);}
  // ---- sky light from both rows of windows, and the sun where it can reach through a window
  for(int s=0;s<2;s++){float sd=s==0?1.:-1.;vec3 l=vec3(sd*1.58,2.45,p.z)-p;float d=length(l);l/=max(d,.05);lit+=uSky*max(dot(n,l)*.8+.2,0.)*.62/(.35+d*d*.9)*room*(.7+.3*sin((p.z+8.75)*3.5));}
  if(uSunC.r+uSunC.g>0.02){float sx=sign(uSunL.x);float t=(sx*1.60-p.x)/uSunL.x;vec3 h=p+uSunL*t;if(t>0.&&uSunL.y>0.){float w=hole(h.y,h.z,.004+.010*t);
@@ -87,8 +87,8 @@ void main(){vec3 p=vP,n=normalize(vN);vec3 eye=(uBack*vec4(cameraPosition,1.)).x
  vec3 o=c*(1.-met)*lit*ao+spe*mix(ao,1.,.25);gl_FragColor=vec4(max(o,0.)/uExp,1.);}`;
 
 export function buildInside(train,index){
- const car=train.cars[index],r=rng(515),root=new THREE.Group();root.matrixAutoUpdate=false;root.visible=false;
- const u={uBack:{value:new THREE.Matrix4()},uTube:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uSunL:{value:V(0,1,0)},uSunC:{value:new THREE.Color()},uWarm:{value:new THREE.Color(1.,.52,.2)},uTime:{value:0},uMove:{value:0},uExp:{value:1}};
+ let car=train.cars[index];const r=rng(515),root=new THREE.Group();root.matrixAutoUpdate=false;root.visible=false;
+ const u={uBack:{value:new THREE.Matrix4()},uTube:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uSunL:{value:V(0,1,0)},uSunC:{value:new THREE.Color()},uWarm:{value:new THREE.Color(1.,.52,.2)},uTime:{value:0},uMove:{value:0},uExp:{value:1},uOpen:U.uDoor};
  const mk=(defines,extra={})=>new THREE.ShaderMaterial({uniforms:{...u,...extra},defines,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide}),mat=mk({}),spin=mk({SPIN:1});
  const add=(m,static_)=>{m.frustumCulled=false;m.matrixAutoUpdate=false;root.add(m);return m};
  const BLUE='#86b4d2',FRAME='#5f8ba6',CREAM='#c9c7b0',GREY='#b7bbbc',SEAT='#447089',STEEL='#c9ccd0',DARK='#1b2024',S=[],both=f=>[-1,1].forEach(f);
@@ -141,8 +141,10 @@ export function buildInside(train,index){
  {const [c,g]=canvas(1024,512),P=[],N=[],Uv=[];g.fillStyle='#d8dcd8';g.fillRect(0,0,1024,512);g.textAlign='center';g.textBaseline='middle';for(let k=0;k<20;k++){const x=(k%5)*204.8,y=(k/5|0)*128;g.strokeStyle='#38454c';g.lineWidth=4;g.strokeRect(x+8,y+8,188,112);g.fillStyle='#1b2226';g.font='600 62px "Anek Latin",Arial,sans-serif';g.fillText(`${k*4+1}  ${k*4+2}`,x+102,y+68)}
   let k=0;both(s=>{for(let i=0;i<10;i++,k++){const z=wz(i)+.65,x=s*1.532,y=WY1+.13,w=.11,h=.034,u0=(k%5)/5,v0=1-((k/5|0)+1)/4,q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];for(const [a,b]of q){P.push(x-s*b*.004,y+b*h,z+a*w);N.push(-s,0,0);Uv.push(u0+(s>0?a*.5+.5:.5-a*.5)/5,v0+(b*.5+.5)/4)}}});
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('sort',new THREE.Float32BufferAttribute(Uv,2));G.setAttribute('tint',new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1),3));add(new THREE.Mesh(G,mk({PLATE:1},{tP:{value:tex(c,{rep:0})}})))}
- const rot=new THREE.Matrix3(),outside=[];car.traverse(o=>{if(o.isMesh)outside.push(o)});let shown=false;
- return{root,car,u,index,
+ const outside=[],hideable=()=>{outside.length=0;car.traverse(o=>{if(o.isMesh)outside.push(o)})};hideable();let shown=false;
+ return{root,get car(){return car},u,index,
+  // the same interior serves whichever coach is being visited
+  use(i){if(train.cars[i]===car)return;const v=shown;this.show(false);car=train.cars[i];this.index=i;hideable();this.show(v)},
   show(v){if(v===shown)return;shown=v;root.visible=v;for(const o of outside)v?o.layers.disable(0):o.layers.enable(0)},
   update(t,s,exposure,night){if(!shown)return;root.matrix.copy(car.matrix);root.matrixWorldNeedsUpdate=true;u.uBack.value.copy(car.matrix).invert();u.uTime.value=t;u.uMove.value=s;u.uExp.value=exposure;const e=exposure;
    u.uSunL.value.copy(U.uSun.value).transformDirection(u.uBack.value);u.uSunC.value.copy(U.uSunCol.value).multiplyScalar(e*(night?.25:.62));u.uSky.value.copy(U.uHaze.value).multiplyScalar(e*(night?1.4:1.75));u.uTube.value.setRGB(.93,.98,1.).multiplyScalar(night?1.02:.52)}}}

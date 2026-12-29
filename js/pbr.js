@@ -97,10 +97,12 @@ export function bodyNormal(yy,X,nose,wins,doors,L){const W=2048,H=512,[c,g]=cv(W
 
 // ---- carriage glass: MeshPhysicalMaterial over a ray-traced saloon with seats, passengers and light strips
 export const glassU={value:.05};
-export function glassMat(){return M(new THREE.MeshPhysicalMaterial({userData:{wet:2},color:'#04070a',roughness:.045,metalness:0,ior:1.52,reflectivity:.62,clearcoat:1,clearcoatRoughness:.02,specularIntensity:1,specularColor:'#e8fbff'}),s=>{s.uniforms.uIn=glassU;
- s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 pane;varying vec4 vPane;varying vec2 vW;varying vec3 vL,vE;varying mat3 modelW3;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPane=pane;vW=uv;modelW3=mat3(modelMatrix);vL=position;vE=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
+// 7 vehicles x 80 seats: shirt colour of whoever sits there, alpha 0 when empty
+export const seatT=new THREE.DataTexture(new Uint8Array(80*7*4),80,7,THREE.RGBAFormat);seatT.needsUpdate=true;
+export function glassMat(){return M(new THREE.MeshPhysicalMaterial({userData:{wet:2},color:'#04070a',roughness:.045,metalness:0,ior:1.52,reflectivity:.62,clearcoat:1,clearcoatRoughness:.02,specularIntensity:1,specularColor:'#e8fbff'}),s=>{s.uniforms.uIn=glassU;s.uniforms.tSeat={value:seatT};
+ s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 pane;attribute float car;flat varying int vCar;varying vec4 vPane;varying vec2 vW;varying vec3 vL,vE;varying mat3 modelW3;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPane=pane;vCar=int(car+.5);vW=uv;modelW3=mat3(modelMatrix);vL=position;vE=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-  varying vec4 vPane;varying vec2 vW;varying vec3 vL,vE;varying mat3 modelW3;uniform float uIn,uDoor;
+  varying vec4 vPane;varying vec2 vW;varying vec3 vL,vE;varying mat3 modelW3;uniform float uIn,uDoor;flat varying int vCar;uniform sampler2D tSeat;
   float h1(float n){return fract(sin(n*91.7)*4375.85);}
   uniform float uSpeed;
   float rbox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}`)
@@ -124,13 +126,13 @@ export function glassMat(){return M(new THREE.MeshPhysicalMaterial({userData:{we
   if(tx<ty){float b=step(2.02,q.y)*step(q.y,2.86)*step(.11,fract(q.z/1.8));c=mix(vec3(.50,.44,.35)*(day*.5+lamp*.8),day*1.5,b);}
   else if(d.y>0.){float st=smoothstep(.10,.07,abs(abs(q.x)-.55));c=vec3(.62,.6,.55)*(day*.45+lamp*.8)+st*(lamp*5.+day*.25);}
   else c=vec3(.16,.10,.08)*(day*.5+lamp*.6);
-  // seat backs every 0.91 m across the car, some with a passenger
-  float dz=d.z>0.?1.:-1.;float k0=dz>0.?ceil(p.z/.91):floor(p.z/.91);
-  for(int i=0;i<4;i++){float k=k0+dz*float(i);float ts=(k*.91-p.z)/d.z;if(ts<0.||ts>=t)continue;vec3 s=p+d*ts;float ax=abs(s.x);if(ax>1.38||ax<.22)continue;float seat=floor((ax-.22)/.58);float cx=.22+(seat+.5)*.58;vec2 l=vec2(ax-cx,s.y);
-   float id=k*7.+seat*3.+sign(s.x)*1.7+floor(vPane.z*10.+.27)*1.3;float back=rbox(l-vec2(0.,1.84),vec2(.26,.56),.10);float head=length((l-vec2(0.,2.48))*vec2(1.,.80))-.115;float bod=rbox(l-vec2(0.,2.05),vec2(.22,.30),.16);bool pas=h1(id)<.55;
-   if(back<0.){float cl=smoothstep(2.14,2.18,l.y);c=mix(vec3(.30,.055,.065),vec3(.75,.68,.54),cl)*(day*.55+lamp*(.35+.5*smoothstep(1.3,2.4,s.y)))*(1.+back*1.2);t=ts;}
-   else if(pas&&head<0.){c=(l.y>2.54?vec3(.07,.05,.042):vec3(.42,.26,.17))*(day*.8+lamp*.7);t=ts;}
-   else if(pas&&bod<0.){c=(.25+.5*vec3(h1(id+1.),h1(id+2.),h1(id+3.)))*vec3(.8,.75,.7)*(day*.5+lamp*.6);t=ts;}}
+  // the same twenty rows as inside, with whoever really sits there
+  float dz=d.z>0.?1.:-1.;float k0=dz>0.?ceil((p.z+8.62)/.8975):floor((p.z+8.62)/.8975);
+  for(int i=0;i<4;i++){float k=k0+dz*float(i);float ts=(k*.8975-8.62-p.z)/d.z;if(k<0.||k>19.||vCar<1)continue;if(ts<0.||ts>=t)continue;vec3 s=p+d*ts;float ax=abs(s.x);if(ax>1.49||ax<.36)continue;float seat=floor((ax-.36)/.565);float cx=.36+(seat+.5)*.565;vec2 l=vec2(ax-cx,s.y);
+   vec4 who=texelFetch(tSeat,ivec2(int(k)*4+(s.x<0.?1-int(seat):2+int(seat)),vCar),0);float back=rbox(l-vec2(0.,1.84),vec2(.275,.52),.06);float head=length((l-vec2(0.,2.48))*vec2(1.,.80))-.115;float bod=rbox(l-vec2(0.,2.05),vec2(.22,.30),.16);bool pas=who.a>.1;
+   if(back<0.){c=vec3(.12,.25,.35)*(day*.55+lamp*(.35+.5*smoothstep(1.3,2.4,s.y)))*(1.+back*1.2);t=ts;}
+   else if(pas&&head<0.){c=(l.y>2.54?mix(vec3(.45),vec3(.05,.04,.035),step(.7,who.a)):vec3(.42,.26,.17))*(day*.8+lamp*.7);t=ts;}
+   else if(pas&&bod<0.){c=who.rgb*who.rgb*(day*.5+lamp*.6);t=ts;}}
   c*=exp(-t*.10);
   float fr=pow(1.-abs(dot(normalize(vViewPosition),normal)),4.);c*=vec3(.62,.72,.70)*(1.-fr*.9);
   float gasket=smoothstep(-.035,-.02,sd);c*=1.-gasket;c*=mix(1.,.72+.9*smoothstep(-.2,.9,-dr.y),dr.z)*(1.-am*.10);totalEmissiveRadiance+=c;gGl=uNight*(1.-gasket)*smoothstep(.12,.75,dot(c,vec3(.3,.59,.11)))*.75;
