@@ -31,7 +31,7 @@ export function buildStations(scene,{cS,roofG,tileM,way},hooks){const mtx=new TH
   add2(merge(col),post);add2(merge(lm2),lampMat,false);
   // building: two tiled wings and a porch
   frame(s-6,-16.5,.86,mtx);const mb=mtx.clone();const bl=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.rotateY(Math.PI/2);return g.translate(x,y,z)};
-  const w1=add2(merge([bl(13,3.8,8,0,1.9,-9.4),bl(13,3.8,8,0,1.9,9.4),bl(9,4.6,9,0,2.3,0)]),wallS);w1.applyMatrix4(mb);const pl=add2(merge([box(11,2.4,36,.5,-1.2,0)]),paving);pl.applyMatrix4(mb);
+  const w1=add2(merge([bl(13,3.8,8,0,1.9,-9.4),bl(13,3.8,8,0,1.9,9.4),bl(9,4.6,9,0,2.3,0)]),wallS);w1.applyMatrix4(mb);const pl=add2(merge([box(11,2.4,36,.5,-1.2,0),box(2.3,2.4,9,6.9,-1.21,1)]),paving);add2(merge([box(.05,2.5,1.7,4.52,1.25,1)]),dark,false).applyMatrix4(mb);pl.applyMatrix4(mb);
   const rf=(x,y,z,sx,sy,sz)=>{const g=roofG.clone().rotateY(Math.PI/2).translate(0,-2.75,0).scale(sx,sy,sz).translate(x,y,z);return g};const ro=add2(merge([rf(0,3.7,-9.4,1.1,1.25,1.2),rf(0,3.7,9.4,1.1,1.25,1.2),rf(0,4.5,0,1.22,1.5,.92)]),tileM);ro.applyMatrix4(mb);
   const po=[];for(let k=-16;k<=16;k+=4)po.push(new THREE.CylinderGeometry(.13,.15,3.4,10).translate(5.4,1.7,k));add2(merge(po),wood).applyMatrix4(mb);const vr=add2(merge([new THREE.BoxGeometry(2.4,.1,35).rotateZ(-.2).translate(5.0,3.5,0)]),tileM);vr.applyMatrix4(mb);
   // name boards face the approaching train

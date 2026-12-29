@@ -57,6 +57,8 @@ Dry weather at midday is the lightest combination for slower machines.
 | `js/train.js` | Locomotive and coach models |
 | `js/motion.js` | Train physics: couplers, brakes and suspension |
 | `js/stops.js` | Station stops: braking, doors, waiting and departure |
+| `js/body.js` | The people: body shapes, clothes, faces, luggage and poses |
+| `js/folk.js` | What passengers do: waiting, queueing, getting off and on, finding a seat |
 | `js/cams.js` | Camera shots, crane moves and dissolves |
 | `js/mat.js`, `js/pbr.js` | Shared materials, painted textures and carriage glass |
 | `js/wet.js` | Puddle and train reflections, and wheel spray |

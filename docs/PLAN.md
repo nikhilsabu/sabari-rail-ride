@@ -83,3 +83,7 @@ Kalady is built in full (`js/town.js`): two platforms, a loop line, canopies, fo
 
 ## Phase 5 status: done
 The train stops by itself at all 14 stations (`js/stops.js`), following the 12 states in the brief. Test: 14 stops at frame rates from 20 to 144 a second, starting 700 to 1,200 m out; it halted within 0.15 m of the mark each time, and the doors never opened while it was moving (102,836 steps). Passengers (phase 6) and announcements, braking and door sounds (phase 9) attach to the same states.
+
+## Phase 6 status: done
+Passengers (`js/body.js`, `js/folk.js`): each has an origin, destination, coach, door and seat for the whole trip. Test: a full run of 14 stops plus five short stops. The head count balanced (start + boarded - left = aboard), nobody shared a seat, and nobody was in a doorway while the train moved or the doors were shut. Cost on the test machine: about 1 ms of script a frame.
+Not yet: the people seen through coach windows from outside are still painted shapes, not the actual passengers (phase 7 with the interiors); tea and snacks (phase 8); voices (phase 9); umbrellas; standing passengers; porters.
