@@ -1,0 +1,382 @@
+{
+ "sources": {
+  "alignment": "OpenStreetMap ways 155941812, 835275883 (under construction) and 261185619, 261185620 (proposed), via Overture Maps 2026-12-16.0, ODbL",
+  "distances": "Onmanorama, 5 June 2025",
+  "elevation": "Copernicus DEM GLO-30, a surface model that includes treetops and roofs",
+  "land_cover": "ESA WorldCover 2021 v200, CC BY 4.0",
+  "roads_water_places": "OpenStreetMap contributors via Overture Maps 2026-12-16.0, ODbL"
+ },
+ "mapped_length_km": 108.78,
+ "published_length_km": 111,
+ "stations": [
+  {
+   "order": 1,
+   "name": "Angamaly",
+   "published_km": 0,
+   "position": {
+    "lat": 10.17499,
+    "lon": 76.37994,
+    "chainage_on_mapped_line_km": 0.0,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Angamaly",
+    "nearest_point_km": 0.0,
+    "place_to_line_km": 1.95,
+    "difference_km": 0.0
+   },
+   "ground_elevation_m": 18,
+   "land_cover_1km_percent": {
+    "trees": 67,
+    "built-up": 21,
+    "grass": 12
+   },
+   "infrastructure": "existing",
+   "survey": "built",
+   "location_as_reported": "Existing station; line diverges left from the Ernakulam track",
+   "station_design": "real station"
+  },
+  {
+   "order": 2,
+   "name": "Kalady",
+   "published_km": 6.95,
+   "position": {
+    "lat": 10.16019,
+    "lon": 76.43422,
+    "chainage_on_mapped_line_km": 6.8,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Kalady",
+    "nearest_point_km": 6.8,
+    "place_to_line_km": 0.89,
+    "difference_km": 0.0
+   },
+   "ground_elevation_m": 21,
+   "land_cover_1km_percent": {
+    "trees": 63,
+    "water": 16,
+    "built-up": 15,
+    "grass": 5
+   },
+   "infrastructure": "built, unopened",
+   "survey": "built",
+   "location_as_reported": "Kalady-Airport Road, 5 km from Kochi airport",
+   "station_design": "real station"
+  },
+  {
+   "order": 3,
+   "name": "Perumbavoor",
+   "published_km": 16,
+   "position": {
+    "lat": 10.12629,
+    "lon": 76.50509,
+    "chainage_on_mapped_line_km": 15.7,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Perumbavoor",
+    "nearest_point_km": 13.15,
+    "place_to_line_km": 1.75,
+    "difference_km": 2.55
+   },
+   "ground_elevation_m": 34,
+   "land_cover_1km_percent": {
+    "trees": 88,
+    "grass": 8,
+    "built-up": 3,
+    "crops": 2
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "Timber and rice-processing town",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 4,
+   "name": "Odakkali",
+   "published_km": 26,
+   "position": {
+    "lat": 10.08079,
+    "lon": 76.57249,
+    "chainage_on_mapped_line_km": 25.5,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Odakkali",
+    "nearest_point_km": 23.3,
+    "place_to_line_km": 0.42,
+    "difference_km": 2.2
+   },
+   "ground_elevation_m": 32,
+   "land_cover_1km_percent": {
+    "trees": 92,
+    "built-up": 6,
+    "grass": 2
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "Paddy, plantain, nutmeg and rubber area",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 5,
+   "name": "Kothamangalam",
+   "published_km": 31,
+   "position": {
+    "lat": 10.05389,
+    "lon": 76.60679,
+    "chainage_on_mapped_line_km": 30.4,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Kothamangalam",
+    "nearest_point_km": 30.0,
+    "place_to_line_km": 1.95,
+    "difference_km": 0.4
+   },
+   "ground_elevation_m": 42,
+   "land_cover_1km_percent": {
+    "trees": 94,
+    "built-up": 5
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "Gateway to Munnar",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 6,
+   "name": "Muvattupuzha",
+   "published_km": 40,
+   "position": {
+    "lat": 9.9809,
+    "lon": 76.60817,
+    "chainage_on_mapped_line_km": 39.2,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Muvattupuzha",
+    "nearest_point_km": 37.8,
+    "place_to_line_km": 2.65,
+    "difference_km": 1.4
+   },
+   "ground_elevation_m": 39,
+   "land_cover_1km_percent": {
+    "trees": 92,
+    "built-up": 6,
+    "grass": 2
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "Near the proposed Kochi-Theni highway",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 7,
+   "name": "Vazhakulam",
+   "published_km": 48,
+   "position": {
+    "lat": 9.93823,
+    "lon": 76.66371,
+    "chainage_on_mapped_line_km": 47.05,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Vazhakulam",
+    "nearest_point_km": 44.55,
+    "place_to_line_km": 0.9,
+    "difference_km": 2.5
+   },
+   "ground_elevation_m": 98,
+   "land_cover_1km_percent": {
+    "trees": 98,
+    "grass": 1
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "\"Pineapple City\"; near Thodupuzha Road",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 8,
+   "name": "Thodupuzha",
+   "published_km": 55,
+   "position": {
+    "lat": 9.89301,
+    "lon": 76.69825,
+    "chainage_on_mapped_line_km": 53.9,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Kolani",
+    "nearest_point_km": 54.6,
+    "place_to_line_km": 0.25,
+    "difference_km": 0.7
+   },
+   "ground_elevation_m": 49,
+   "land_cover_1km_percent": {
+    "trees": 90,
+    "built-up": 10
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "Near Kolani Bypass and Ramamangalam-Thodupuzha Road junction",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 9,
+   "name": "Karimkunnam",
+   "published_km": 62,
+   "position": {
+    "lat": 9.83667,
+    "lon": 76.6768,
+    "chainage_on_mapped_line_km": 60.75,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Karimkunnum",
+    "nearest_point_km": 58.75,
+    "place_to_line_km": 0.04,
+    "difference_km": 2.0
+   },
+   "ground_elevation_m": 173,
+   "land_cover_1km_percent": {
+    "trees": 98,
+    "grass": 1
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "Near Moolamattom Powerhouse office and FCI godown",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 10,
+   "name": "Ramapuram",
+   "published_km": 69,
+   "position": {
+    "lat": 9.77669,
+    "lon": 76.68612,
+    "chainage_on_mapped_line_km": 67.6,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Pizhaku",
+    "nearest_point_km": 65.65,
+    "place_to_line_km": 0.91,
+    "difference_km": 1.95
+   },
+   "ground_elevation_m": 44,
+   "land_cover_1km_percent": {
+    "trees": 99
+   },
+   "infrastructure": "proposed",
+   "survey": "boundary stones reported",
+   "location_as_reported": "At Pizhaku",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 11,
+   "name": "Bharananganam",
+   "published_km": 80,
+   "position": {
+    "lat": 9.70478,
+    "lon": 76.73457,
+    "chainage_on_mapped_line_km": 78.4,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Bharananganam",
+    "nearest_point_km": 79.0,
+    "place_to_line_km": 0.73,
+    "difference_km": 0.6
+   },
+   "ground_elevation_m": 38,
+   "land_cover_1km_percent": {
+    "trees": 96,
+    "built-up": 3
+   },
+   "infrastructure": "proposed",
+   "survey": "aerial survey only, as reported June 2025",
+   "location_as_reported": "Deepthi Junction, about 6 km from Pala",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 12,
+   "name": "Chemmalamattom",
+   "published_km": 90,
+   "position": {
+    "lat": 9.62402,
+    "lon": 76.76428,
+    "chainage_on_mapped_line_km": 88.2,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Chemmalamattom",
+    "nearest_point_km": 86.55,
+    "place_to_line_km": 1.64,
+    "difference_km": 1.65
+   },
+   "ground_elevation_m": 84,
+   "land_cover_1km_percent": {
+    "trees": 99
+   },
+   "infrastructure": "proposed",
+   "survey": "aerial survey only, as reported June 2025",
+   "location_as_reported": "About 5 km from Erattupetta",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 13,
+   "name": "Kanjirappally Road",
+   "published_km": 100,
+   "position": {
+    "lat": 9.55695,
+    "lon": 76.81719,
+    "chainage_on_mapped_line_km": 98.0,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Parathodu (28Mile)",
+    "nearest_point_km": 96.95,
+    "place_to_line_km": 1.6,
+    "difference_km": 1.05
+   },
+   "ground_elevation_m": 69,
+   "land_cover_1km_percent": {
+    "trees": 96,
+    "grass": 2,
+    "built-up": 2
+   },
+   "infrastructure": "proposed",
+   "survey": "aerial survey only, as reported June 2025",
+   "location_as_reported": "Near Parathodu",
+   "station_design": "conceptual"
+  },
+  {
+   "order": 14,
+   "name": "Erumeli",
+   "published_km": 111,
+   "position": {
+    "lat": 9.47703,
+    "lon": 76.8704,
+    "chainage_on_mapped_line_km": 108.75,
+    "method": "published km scaled to the mapped line length"
+   },
+   "place_check": {
+    "osm_place": "Erumely",
+    "nearest_point_km": 106.55,
+    "place_to_line_km": 2.05,
+    "difference_km": 2.2
+   },
+   "ground_elevation_m": 84,
+   "land_cover_1km_percent": {
+    "trees": 99
+   },
+   "infrastructure": "proposed",
+   "survey": "aerial survey only, as reported June 2025",
+   "location_as_reported": "Near MES College, about 5 km from Erumely town",
+   "station_design": "conceptual"
+  }
+ ]
+}

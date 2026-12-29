@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sabari Rail ride</title>
-<meta name="claude:search" content="Interactive 3D night train ride along the planned Sabari Rail line in Kerala, from Angamaly to Erumeli. Seven cinematic cameras, cut together automatically or chosen by hand, follow an Indian-style electric locomotive and sleeper coaches in ivory, gold and maroon past palms, paddy fields, rivers and stations. Wet ground, puddles and rails mirror the train. Viewers change speed, camera, time of day and weather, from heavy monsoon rain with fog and light beams to dry, and jump between 14 stations on a small route map. Similar to a train simulator.">
+<meta name="claude:search" content="Interactive 3D train ride along the proposed Sabari Rail line in Kerala, from Angamaly to Erumeli, at true scale. Hills, rivers, roads and buildings follow open map data; stations, bridges and tunnels beyond Kalady are imagined. Viewers pick outside or inside cameras, time of day, weather, highlights or the whole line, and click a station to go there. A Kerala railway simulator with palms, paddy fields and monsoon rain.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;700&family=Anek+Malayalam:wght@500;700&family=Anek+Devanagari:wght@700&display=swap">
@@ -24,15 +24,16 @@
 
   <section id="hud" class="container-fluid" aria-label="Ride information and controls">
     <div class="row align-items-end gy-3">
-      <div class="col-12 col-lg-5" id="where">
+      <div class="col-12 col-xl-4" id="where">
         <p id="lead">Next station</p>
         <h2 id="name">Kalady</h2>
         <p id="sub"><span id="ml" lang="ml">കാലടി</span> <span id="facts"><b id="kmh">0</b> km/h, <b id="km">0.0</b> of 111 km</span></p>
       </div>
-      <div class="col-12 col-lg-7" id="controls">
-        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="inside">Coach aisle</option><option value="window">Window seat</option></select>
+      <div class="col-12 col-xl-8" id="controls">
+        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="platform">On the platform</option><option value="inside">Coach aisle</option><option value="window">Window seat</option></select>
         <select id="light" hidden><option value="night">Night</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="monsoon">Overcast</option><option value="dusk">Dusk</option></select>
         <select id="surface" hidden><option value="2">Heavy rain</option><option value="1">After rain</option><option value="0">Dry</option></select>
+        <select id="journey" hidden><option value="cine">Highlights</option><option value="real">Whole line</option></select>
         <select id="quality" hidden><option value="auto">Auto</option><option value="light">Light</option><option value="balanced">Balanced</option><option value="high">High</option><option value="ultra">4K</option></select>
         <div id="panel" role="toolbar" aria-label="View controls"></div>
       </div>
@@ -42,7 +43,7 @@
     </div>
     <p id="status"></p>
   </section>
-  <p id="note">Imagined ride. The line follows the 14 station areas in order; scenery, stations and train are illustrative, and distances are compressed.</p>
+  <p id="note">The line, hills, rivers, roads and buildings follow real map data. Beyond Kalady the railway is only proposed: its stations, bridges, tunnels and trees here are imagined. <span id="credit">Map data © OpenStreetMap contributors via Overture Maps; Copernicus DEM; ESA WorldCover 2021.</span></p>
 </main>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","@pmndrs/assets/":"https://cdn.jsdelivr.net/npm/@pmndrs/assets@1.7.0/","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
@@ -62,6 +63,11 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@pmndrs/assets@1.7.0/hdri/night.exr.js">
 <link rel="modulepreload" href="js/quality.js">
 <link rel="modulepreload" href="js/cull.js">
+<link rel="modulepreload" href="js/geo.js">
+<link rel="preload" href="geo/line.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="js/way.js">
+<link rel="modulepreload" href="js/stations.js">
+<link rel="modulepreload" href="js/town.js">
 <link rel="modulepreload" href="js/route.js">
 <link rel="modulepreload" href="js/mat.js">
 <link rel="modulepreload" href="js/pbr.js">
@@ -75,6 +81,7 @@
 <link rel="modulepreload" href="js/night.js">
 <link rel="modulepreload" href="js/wet.js">
 <link rel="modulepreload" href="js/ui.js">
+<script>addEventListener('unhandledrejection',function(e){var m=document.getElementById('loadmsg');if(m&&!window.rideReady)m.textContent='The route data did not load. Check the connection and reload the page.'})</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

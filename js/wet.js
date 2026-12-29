@@ -5,7 +5,7 @@ import {U} from './mat.js';
 import {Q} from './quality.js';
 import * as R from './route.js';
 import {L,LIT} from './storm.js';
-import {place,at,clamp,mix,BR,DS,N,RIVERS} from './route.js';
+import {place,at,clamp,mix,WB,DS,N} from './route.js';
 export const L_MAIN=0,L_MIRROR=1,L_PROBE=2;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const rt=(w,h)=>{const t=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter});return t};
@@ -21,8 +21,8 @@ export function buildWet(renderer,scene,train,skip,small){
  let river=0,frame=0,ls=-1e9;
  const off=()=>{U.uRefl.value=U.uProbe.value=blank;U.uReflOn.value=U.uProbeOn.value=0};
  function mirror(camera,s,dt){ // plane through the water level beside the track, tilted with its gradient
-  const i=clamp(Math.round(s/DS),2,N-3),onR=BR[i]&&BR[Math.min(N-1,i+6)];river=Math.abs(s-ls)>40?(onR?1:0):clamp(river+(onR?1:-1)*dt*1.6);ls=s;U.uRiver.value=river;
-  let lvl=-1.13;if(river>.5){let best=RIVERS[0],m=1e9;for(const r of RIVERS){const d=Math.abs(r.s-s);if(d<m){m=d;best=r}}n.set(0,1,0);p.set(best.x,best.y,best.z)}
+  const i=clamp(Math.round(s/DS),2,N-3),onR=WB[i]&&WB[Math.min(N-1,i+6)];river=Math.abs(s-ls)>40?(onR?1:0):clamp(river+(onR?1:-1)*dt*1.6);ls=s;U.uRiver.value=river;
+  let lvl=-1.13;{const st=R.STATIONS.find(t=>Math.abs(t.s-s)<112);if(st){at(st.s,o);const dx=camera.position.x-o.x,dz=camera.position.z-o.z,la=dx*o.rx+dz*o.rz;if(la<-1.2&&la>-12.5&&camera.position.y-o.y<7&&camera.position.y-o.y>.9)lvl=.86}}if(river>.5){const best=R.water(s);n.set(0,1,0);p.set(best.x,best.y,best.z)}
   else{place(s+14,0,0,a);place(s-14,0,0,b);v.subVectors(a,b).normalize();n.set(0,1,0).addScaledVector(v,-v.y).normalize();place(s,0,lvl,p)}
   pl.setFromNormalAndCoplanarPoint(n,p);U.uPlane.value.set(n.x,n.y,n.z,pl.constant);
   camera.updateMatrixWorld();const c=camera.position,d=pl.distanceToPoint(c);if(d<.05)return false;

@@ -9,6 +9,11 @@ export function normalMap(c,k,wrap=true){const w=c.width,h=c.height,d=c.getConte
  const X=wrap?x=>(x+w)%w:x=>clamp(x,0,w-1),Y=wrap?y=>(y+h)%h:y=>clamp(y,0,h-1);
  for(let y=0;y<h;y++){const u=Y(y-1)*w,v=Y(y+1)*w,r=y*w;for(let x=0;x<w;x++){const nx=(d[(r+X(x-1))*4]-d[(r+X(x+1))*4])/255*k,ny=(d[(v+x)*4]-d[(u+x)*4])/255*k,l=1/Math.sqrt(nx*nx+ny*ny+1),i=(r+x)*4;q[i]=(nx*l*.5+.5)*255;q[i+1]=(ny*l*.5+.5)*255;q[i+2]=(l*.5+.5)*255;q[i+3]=255}}
  g.putImageData(im,0,0);const t=tex(o,{data:1,rep:wrap?1:0});return t}
+// the same in slices, for work done while the ride is running
+export async function normalMapSlow(c,k,rest,wrap=true){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,[o,g]=cv(w,h),im=g.createImageData(w,h),q=im.data;
+ const X=wrap?x=>(x+w)%w:x=>clamp(x,0,w-1),Y=wrap?y=>(y+h)%h:y=>clamp(y,0,h-1);
+ for(let y=0;y<h;y++){if(y%48===0)await rest();const u=Y(y-1)*w,v=Y(y+1)*w,r=y*w;for(let x=0;x<w;x++){const nx=(d[(r+X(x-1))*4]-d[(r+X(x+1))*4])/255*k,ny=(d[(v+x)*4]-d[(u+x)*4])/255*k,l=1/Math.sqrt(nx*nx+ny*ny+1),i=(r+x)*4;q[i]=(nx*l*.5+.5)*255;q[i+1]=(ny*l*.5+.5)*255;q[i+2]=(l*.5+.5)*255;q[i+3]=255}}
+ g.putImageData(im,0,0);const t=tex(o,{data:1,rep:wrap?1:0});return t}
 const set=(w,h)=>{const a=cv(w,h),b=cv(w,h),c=cv(w,h);return{C:a[0],c:a[1],R:b[0],r:b[1],H:c[0],h:c[1]}};
 const orm=(ro,me=0)=>`rgb(255,${ro*255|0},${me*255|0})`;
 

@@ -2,7 +2,7 @@
 
 A real-time 3D train ride along the planned Sabari Rail line in Kerala, from Angamaly to Erumeli, built with Three.js. No build step.
 
-> This is an imagined ride. The line passes the 14 planned station areas in order, but distances are compressed, and the scenery, stations and train are illustrative. It is not a survey map or an official project.
+> The route is true to scale: 108.6 km, following the proposed line as mapped in OpenStreetMap. Hills, rivers, main roads and many buildings come from open map data. The railway beyond Kalady is only proposed, so its stations, bridges, tunnels and levels are conceptual, and so are the planting and the look of the buildings. Kalady station is a design in the style of Kerala stations, not a copy of the real building. This is not a survey map or an official project.
 
 ## Run it
 
@@ -24,14 +24,15 @@ Then open the address shown (for Python, http://localhost:8000). An internet con
 
 | Control | What it does |
 | --- | --- |
-| Camera | Film mode, seven outside shots, coach aisle and window seat |
+| Camera | Film mode, seven outside shots, on the platform, coach aisle and window seat |
 | Light | Night, morning, midday, overcast, dusk |
 | Weather | Heavy rain, after rain, dry |
+| Journey | Highlights shows the stretch around each station and skips the rest. Whole line runs the full distance, a little over an hour |
 | Quality | Auto, Light, Balanced, High or 4K. Auto checks the graphics chip, starts quickly, then sharpens step by step up to 4K while the computer keeps up |
 | Route line | Click any of the 14 stations to go there |
 | Drag, scroll, pinch | Look around and zoom |
 
-Camera keys: `0` film, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` three-quarter, `6` trackside, `7` aerial, `8` coach aisle, `9` window seat. The controls fade after a few quiet seconds and return with any movement.
+Camera keys: `0` film, `1` rear, `2` low front, `3` through the trees, `4` wheels, `5` three-quarter, `6` trackside, `7` aerial, `8` coach aisle, `9` window seat, `P` on the platform. The controls fade after a few quiet seconds and return with any movement.
 
 Dry weather at midday is the lightest combination for slower machines.
 
@@ -41,25 +42,35 @@ Dry weather at midday is the lightest combination for slower machines.
 | --- | --- |
 | `index.html`, `style.css` | Page, controls and layout |
 | `js/main.js` | Start-up, lighting presets, controls and frame loop |
-| `js/quality.js` | The three quality levels and what each one trades for speed |
+| `js/quality.js` | The quality levels and what each one trades for speed |
 | `js/cull.js` | Draws only the plants, poles and masts the camera can use |
 | `js/ui.js` | Control strip and straight route line |
 | `js/inside.js` | Coach interior, loaded after the ride has started |
-| `js/route.js` | Station coordinates, track spline, banking, land height and rivers |
-| `js/world.js` | Terrain tiles, track, bridges, overhead line and stations |
-| `js/belt.js` | Instanced trackside plants (700 trees, 1,500 bushes, 5,000 grass tufts), signals and poles |
+| `js/geo.js` | Loads the map data in `geo/` as the train moves |
+| `js/route.js` | The true-scale line: position, levels, banking, bridges, tunnels, rivers and land height |
+| `js/world.js` | Land tiles, roads, buildings and water |
+| `js/way.js` | Track, overhead line, bridges, viaducts and tunnels |
+| `js/stations.js` | The shared station design, signals and name boards |
+| `js/town.js` | The full town station, used at Kalady |
+| `js/belt.js` | Instanced trackside plants |
 | `js/train.js` | Locomotive and coach models |
 | `js/motion.js` | Train physics: couplers, brakes and suspension |
-| `js/cams.js` | Seven camera shots, crane moves and dissolves |
+| `js/cams.js` | Camera shots, crane moves and dissolves |
 | `js/mat.js`, `js/pbr.js` | Shared materials, painted textures and carriage glass |
 | `js/wet.js` | Puddle and train reflections, and wheel spray |
 | `js/storm.js` | Raymarched fog and light beams, rain and splashes |
 | `js/night.js` | Night light sources |
 | `js/cine.js` | Depth of field, motion blur and film grade |
+| `geo/` | Packed land, road, building and water data for the ride |
+| `data/` | Route dataset: line, stations, crossings and level profile |
+| `docs/PLAN.md` | Audit, evidence and the 12-phase plan |
 
 ## Credits
 
 - [Three.js](https://threejs.org) 0.170 (MIT)
 - [Bootstrap](https://getbootstrap.com) 5.3 (MIT)
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), via [Overture Maps](https://overturemaps.org)
+- Land height from Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved
+- Land cover © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021), CC BY 4.0
 - HDRI lighting from [@pmndrs/assets](https://github.com/pmndrs/assets) (CC0)
 - Anek Latin, Anek Malayalam and Anek Devanagari, from Google Fonts

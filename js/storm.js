@@ -16,10 +16,11 @@ float headAt(vec3 p){vec3 v=p-hP;float d=length(v);float c=dot(v/d,hD);return hI
 float lampAt(int i,vec3 p){vec3 v=p-pP[i].xyz;float d2=dot(v,v);float c=-v.y*inversesqrt(d2+1e-4);return pP[i].w*mix(1.,smoothstep(.30,.72,c),pC[i].w)/(d2+.35)*smoothstep(26.,12.,sqrt(d2));}
 vec3 litAt(vec3 p){vec3 c=HC*headAt(p);for(int i=0;i<${NP};i++)if(pP[i].w>0.)c+=pC[i].rgb*lampAt(i,p);return c;}`;
 
-// ---- top-down map of the line: r = signed distance from track, g = distance along it, b = ground level, a = known
-function trackMap(renderer){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<N;i++){a=Math.min(a,X[i]);b=Math.max(b,X[i]);c=Math.min(c,Z[i]);d=Math.max(d,Z[i])}const S=6,P=110;a-=P;b+=P;c-=P;d+=P;const w=Math.ceil((b-a)/S),h=Math.ceil((d-c)/S),D=new Float32Array(w*h*4),M=new Float32Array(w*h).fill(1e9),r=Math.ceil(90/S);
- for(let i=0;i<N;i+=2){const u=(X[i]-a)/S|0,v=(Z[i]-c)/S|0;for(let y=Math.max(0,v-r);y<=Math.min(h-1,v+r);y++)for(let x=Math.max(0,u-r);x<=Math.min(w-1,u+r);x++){const px=a+(x+.5)*S-X[i],pz=c+(y+.5)*S-Z[i],e=px*px+pz*pz,k=y*w+x;if(e<M[k]&&e<8100){M[k]=e;const f=clamp((90-Math.sqrt(e))/25);D[k*4]=(-px*TZ[i]+pz*TX[i]);D[k*4+1]=i*DS+px*TX[i]+pz*TZ[i];D[k*4+2]=(Y[i]-1.15)*f;D[k*4+3]=f}}}
- const t=new THREE.DataTexture(D,w,h,THREE.RGBAFormat,THREE.FloatType),lin=renderer.extensions.has('OES_texture_float_linear')?THREE.LinearFilter:THREE.NearestFilter;t.minFilter=t.magFilter=lin;t.needsUpdate=true;return{t,box:new THREE.Vector4(a,c,1/(w*S),1/(h*S))}}
+// ---- top-down map of the line near the train: r = signed distance from track, g = distance along it, b = ground level, a = known
+function trackMap(renderer){const S=6,n=400,D=new Float32Array(n*n*4),M=new Float32Array(n*n),t=new THREE.DataTexture(D,n,n,THREE.RGBAFormat,THREE.FloatType),lin=renderer.extensions.has('OES_texture_float_linear')?THREE.LinearFilter:THREE.NearestFilter,box=new THREE.Vector4(),r=Math.ceil(90/S);t.minFilter=t.magFilter=lin;let at0=-1e9;
+ R.moved.push(()=>{at0=-1e9});
+ return{t,box,update(s){if(Math.abs(s-at0)<420)return;at0=s;const c=clamp(Math.round(s/DS),0,N-1),a=X[c]-n*S/2,b=Z[c]-n*S/2;box.set(a,b,1/(n*S),1/(n*S));D.fill(0);M.fill(1e9);
+  for(let i=Math.max(0,c-440);i<Math.min(N,c+440);i+=2){const u=(X[i]-a)/S|0,v=(Z[i]-b)/S|0;for(let y=Math.max(0,v-r);y<=Math.min(n-1,v+r);y++)for(let x=Math.max(0,u-r);x<=Math.min(n-1,u+r);x++){const px=a+(x+.5)*S-X[i],pz=b+(y+.5)*S-Z[i],e=px*px+pz*pz,k=y*n+x;if(e<M[k]&&e<8100){M[k]=e;const f=clamp((90-Math.sqrt(e))/25);D[k*4]=(-px*TZ[i]+pz*TX[i]);D[k*4+1]=i*DS+px*TX[i]+pz*TZ[i];D[k*4+2]=(Y[i]-1.15)*f;D[k*4+3]=f}}}t.needsUpdate=true}}}
 function noise3(){const n=32,r=rng(303),d=new Uint8Array(n*n*n);for(let i=0;i<d.length;i++)d[i]=r()*255;const t=new THREE.Data3DTexture(d,n,n,n);t.format=THREE.RedFormat;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;return t}
 
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';

@@ -35,18 +35,17 @@ export function buildBelt(scene,world,opt){
  for(const [name,list] of Object.entries(GROUPS))for(const [n,parts,d0,sprd,s0,s1] of list){seed++;
   const I=parts.map(([g,mat,leaf,lite])=>{const i=new THREE.InstancedMesh(g,mat,n);i.castShadow=name==='trees'||name==='bushes'&&!!Q.bushShadow;i.receiveShadow=true;i.frustumCulled=false;if(leaf)i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);i.name=name;if(name==='grass')i.userData.nr=true;scene.add(i);if(lite){i.userData.nr=true;const l=new THREE.InstancedMesh(lite,mat,1);l.count=n;l.frustumCulled=false;l.userData.refl=name==='trees'?2:1;scene.add(l);i.userData.lite=l}return i});
   pools.push({name,n,I,src:{m:new Float32Array(n*16),c:new Float32Array(n*3).fill(1),n},d0,sprd,s0,s1,seed,at:new Int32Array(n).fill(-1e9),step:RANGE/n})}
- const ground=(x,z,i)=>{const h=world.heightAt(x,z);if(h!==null)return h;return land(x,z,near(i),o)};
- const near=i=>{const a=[];for(let k=Math.max(0,i-56);k<Math.min(N,i+56);k+=2)a.push(k);return a};
+ const ground=(x,z,i)=>{const h=world.heightAt(x,z);if(h!==null)return h;return land(x,z,R.nearAt(x,z),o)};
  function plant(P,slot,j){const r=rng(P.seed*100003+slot*31);let s=(slot+r())*P.step;if(s<4)s=8-s;if(s>LEN-10)s=2*(LEN-10)-s;
   let x,z,h,side=slot&1?1:-1,i=0,d=0;
   for(let t=0;t<24;t++){i=clamp(Math.round(s/DS),2,N-3);
    if(BR[i]){const w=r()<.5?-1:1;while(BR[i])i+=w;s=(i+w*2)*DS+w*r()*60}
    i=clamp(Math.round(s/DS),2,N-3);
    let sd=1e9;for(const q of STATIONS)sd=Math.min(sd,Math.abs(q.s-s));const plat=side<0&&sd<112;
-   d=P.d0+(plat?(P.name==='grass'?26:33):0)+Math.pow(r(),1.45)*P.sprd;
+   const tw=side>0?R.townAt(s):0,fc=side<0?R.forecourtAt(s):0;d=P.d0+(fc>.05?(P.name==='trees'?46:52):plat?(P.name==='grass'?26:33):tw>.2?(P.name==='grass'?14:9):0)+Math.pow(r(),1.45)*P.sprd;
    if(R.paddy(i*DS,side)>.3&&!plat&&d>15)d=P.name==='trees'?(r()<.16?14.6+r()*3:112+r()*48):P.name==='bushes'?(r()<.4?P.d0+r()*5:110+r()*30):P.d0+r()*11;
-   x=X[i]-TZ[i]*d*side;z=Z[i]+TX[i]*d*side;land(x,z,near(i),o);
-   if(Math.abs(o.d)<P.d0-1.2||o.riv<7||world.nearHome(x,z,P.name==='trees'?8.5:6.5)){s=clamp(s+(r()-.5)*70,4,LEN-10);side=t>5?-side:side;continue}break}
+   x=X[i]-TZ[i]*d*side;z=Z[i]+TX[i]*d*side;land(x,z,R.nearAt(x,z),o);
+   if(Math.abs(o.d)<P.d0-1.2||o.riv<4||o.road<1.5||world.nearHome(x,z,P.name==='trees'?8.5:6.5)){s=clamp(s+(r()-.5)*70,4,LEN-10);side=t>5?-side:side;continue}break}
   h=ground(x,z,i);const S=P.s0+Math.pow(r(),1.3)*P.s1,tilt=P.name==='trees'?.09:.16;
   e.set((r()-.5)*tilt,r()*6.283,(r()-.5)*tilt);q.setFromEuler(e);m.compose(p.set(x,h-(P.name==='grass'?.03:.12),z),q,sc.set(S*(.9+r()*.2),S*(.85+r()*.35),S*(.9+r()*.2)));
     const dry=r()<.14;col.setHSL(dry?.13+r()*.04:.19+r()*.13,.22+r()*.3,(P.name==='grass'?.5:.66)+r()*.3);
@@ -58,28 +57,9 @@ export function buildBelt(scene,world,opt){
  function stone(slot,j){const r=rng(slot*17+5);let s=clamp((slot+r())*sst,3,LEN-9),u=(r()*2-1),x=u*2.75;if(Math.abs(Math.abs(x)-.8)<.12)x+=.25*Math.sign(x);const ax=Math.abs(x);let y=ax<2?-.215:mix(-.24,-1.35,(ax-2)/1.7);
   if(ax<1.3){const c=(s/.62)%1;if(c<.24||c>.76)s+=.31}
   rail(s,x,y,p);e.set(r()*6,r()*6,r()*6);q.setFromEuler(e);m.compose(p,q,sc.setScalar(.55+r()*.9));ST.setMatrixAt(j,m);col.setHSL(.07+r()*.04,.04+r()*.10,.07+r()*.17);ST.setColorAt(j,col)}
+ R.moved.push((dx,dz)=>{sAt.fill(-1e9);for(const P of pools)for(let i=0;i<P.n;i++){P.src.m[i*16+12]+=dx;P.src.m[i*16+14]+=dz}});
  function roll(at,n,first,fn){let c=0;for(let k=0;k<n;k++){const slot=first+k,j=((slot%n)+n)%n;if(at[j]!==slot){at[j]=slot;fn(slot,j);c++}}return c}
  return{pools,counts(){const c={};for(const P of pools)c[P.name]=(c[P.name]||0)+P.n;return c},
-  replant(){for(const P of pools)P.at.fill(-1e9)},
-  update(from,cam){let ch=false;for(const P of pools)if(roll(P.at,P.n,Math.floor(from/P.step),(s,j)=>plant(P,s,j)))ch=true;
+  replant(){for(const P of pools)P.at.fill(-1e9)},ready(from){for(const d of[0,320,640]){const i=clamp(Math.round((from+d)/DS),0,N-1);if(!R.geoReady(X[i],Z[i],330))return false}return true},
+  update(from,cam){let ch=false;if(this.ready(from))for(const P of pools)if(roll(P.at,P.n,Math.floor(from/P.step),(s,j)=>plant(P,s,j)))ch=true;
    if(roll(sAt,COUNT.stones,Math.floor((cam-12)/sst),stone)){ST.instanceMatrix.needsUpdate=true;ST.instanceColor.needsUpdate=true}return ch}}}
-
-// roadside electricity poles on the right, colour-light signals on the left
-export function buildLineside(scene){
- const box=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z),merge=a=>mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g)),cyl=(r,s,h,x,y,z,n=10)=>new THREE.CylinderGeometry(r,s,h,n).translate(x,y,z);
- const add=(g,mat,list)=>{const I=new THREE.InstancedMesh(g,mat,list.length);list.forEach((a,i)=>I.setMatrixAt(i,a));I.castShadow=I.receiveShadow=true;I.frustumCulled=false;scene.add(I);rows.push(I);return I};
- const rows=[],o={},poles=[],D=11.6,HGT=8.2;
- for(let s=20;s<LEN-20;s+=42){const i=Math.round(s/DS);if(BR[i])continue;const x=X[i]-TZ[i]*D,z=Z[i]+TX[i]*D,c=[];for(let k=Math.max(0,i-50);k<Math.min(N,i+50);k+=2)c.push(k);land(x,z,c,o);if(o.riv<8)continue;const m=frame(s,0,0,new THREE.Matrix4());m.setPosition(x,o.h,z);poles.push({s,m})}
- const conc=std({color:'#aaa598',roughness:.9}),steel=rusty({color:'#7d807e',roughness:.52,metalness:.65},.44,.8),por=std({color:'#d8d2c4',roughness:.3});
- add(merge([cyl(.09,.16,9,0,4,0,8),box(1.9,.1,.1,0,HGT-.45,0)]),conc,poles.map(p=>p.m));
- add(merge([-.85,0,.85].map(x=>cyl(.04,.07,.2,x,HGT+(x?-.3:.35),0,8))),por,poles.map(p=>p.m));
- const L=[],a=V(0,0,0),b=V(0,0,0);for(let k=1;k<poles.length;k++){const p=poles[k-1],q=poles[k];if(q.s-p.s>260)continue;for(const x of[-.85,0,.85]){const y=HGT+(x?-.18:.46);a.set(x,y,0).applyMatrix4(p.m);b.set(x,y,0).applyMatrix4(q.m);const sag=.5*(q.s-p.s)/42,S=8;for(let t=0;t<S;t++)for(const u of[t/S,(t+1)/S])L.push(mix(a.x,b.x,u),mix(a.y,b.y,u)-sag*4*u*(1-u),mix(a.z,b.z,u))}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L,3));const ln=new THREE.LineSegments(g,M(new THREE.LineBasicMaterial({color:'#1c1a18'})));ln.frustumCulled=false;scene.add(ln);
- // signals: distant, home and starter for every station
- const sig=[];for(const t of STATIONS)for(const [d,k]of[[-470,'distant'],[-215,'home'],[112,'starter']]){let s=t.s+d;while(s>40&&(BR[Math.round(s/DS)]||BR[Math.round(s/DS)+4]))s-=DS;if(s>40&&s<LEN-40)sig.push({s,k,m:frame(s,-4.7,-1.1,new THREE.Matrix4())})}
- add(merge([cyl(.08,.1,6,0,3,0),box(.7,.5,.7,0,0,0),box(.05,5.4,.05,-.3,2.9,.35),box(.05,5.4,.05,.3,2.9,.35),...[...Array(13)].map((_,i)=>box(.6,.035,.035,0,.5+i*.4,.35)),box(1.1,.06,.9,0,4.55,.25)]),steel,sig.map(s=>s.m));
- const dark=std({color:'#0c0d0e',roughness:.6});add(merge([box(.62,1.62,.1,0,5.75,.14),...[0,1,2].map(i=>new THREE.CylinderGeometry(.17,.17,.3,16,1,true,Math.PI*.5,Math.PI).rotateX(Math.PI/2).translate(0,5.27+i*.48,.33))]),(dark.side=THREE.DoubleSide,dark),sig.map(s=>s.m));
- const lm=glow(M(new THREE.MeshBasicMaterial({color:'#fff'}))),lg=new THREE.CircleGeometry(.125,20).translate(0,0,.205),LI=new THREE.InstancedMesh(lg,lm,sig.length*3);LI.frustumCulled=false;scene.add(LI);
- const m=new THREE.Matrix4(),on=[new THREE.Color(2.6,.03,.02),new THREE.Color(2.4,.95,.03),new THREE.Color(.03,2.0,.62)],off=[new THREE.Color(.05,.006,.005),new THREE.Color(.05,.03,.004),new THREE.Color(.005,.04,.02)];
- sig.forEach((s,i)=>{s.lamp=new THREE.Vector3(0,5.7,1.1).applyMatrix4(s.m);for(let k=0;k<3;k++){m.copy(s.m).multiply(new THREE.Matrix4().makeTranslation(0,5.27+k*.48,0));LI.setMatrixAt(i*3+k,m)}});
- return{rows,sig,lampMat:lm,signals:sig.length,poles:poles.length,update(front,tail){sig.forEach((s,i)=>{const passed=front>s.s&&tail<s.s+520,a=passed?(s.k==='distant'?1:0):2;if(s.a===a)return;s.a=a;for(let k=0;k<3;k++)LI.setColorAt(i*3+k,k===a?on[k]:off[k]);LI.instanceColor.needsUpdate=true})}}}

@@ -35,6 +35,7 @@ gl_FragColor.a=1.-clamp(gGl,0.,1.)*(1.-ff);
 #endif`;
 // lights out of range cost nothing
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/RE_Direct\( directLight, ([^;]+)\);/g,'if(directLight.visible){RE_Direct( directLight, $1);}');
+C.lights_fragment_begin=C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef TUNNEL\ndirectLight.color=vec3(0.);\n#endif');
 const DAMP=`{float gWet=uWet;vec3 nW=inverseTransformDirection(normal,viewMatrix);
 #if WETM==0||WETM==1
  float up=smoothstep(-.3,.7,nW.y);diffuseColor.rgb*=mix(1.,.70,gWet*(.35+.65*up)*(1.-metalnessFactor));roughnessFactor=mix(roughnessFactor,max(.10,roughnessFactor*.46),gWet*(.3+.7*up));

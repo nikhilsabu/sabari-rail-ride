@@ -1,0 +1,82 @@
+# Sabari Rail ride: audit, route evidence and build plan
+
+29 December 2026. Covers phases 1 and 2 of the simulator brief. No simulation code was changed for this document.
+
+**Phase 3 status:** built and tested. Result: 108.63 km, tightest curve 535 m, steepest gradient 1 in 100 (assumed limit), 18 conceptual tunnels, 50 bridges and viaducts, 29,058 mapped buildings within 380 m. The line was eased sideways by a median of 26 m, and up to 447 m where the map only has long straight pieces.
+
+## 1. What exists today
+
+| Area | Current state | Fit with the brief |
+| --- | --- | --- |
+| Rendering | Three.js 0.170, native modules, no build step. ACES, selective bloom, raymarched fog, mirrored-camera reflections, depth of field, film grade | Keep |
+| Route (`js/route.js`) | One spline through 14 town coordinates at 90 scene metres per real km | Replace: see section 3 |
+| Land (`js/world.js`) | Streamed 280 m tiles, but hills, fields and villages are invented | Replace heights and land use with real data |
+| Train (`js/train.js`, `js/motion.js`) | Locomotive and six coaches, independent couplers, bogies and suspension | Keep; add doors and stopping |
+| Interior (`js/inside.js`) | One bench-seat coach, loaded after the ride starts | The exterior sleeper coach should become the matching second-class seating coach |
+| Stations | One model repeated 14 times with different name boards. The train slows but never stops | Rebuild |
+| People, vendors, sound, walking | None | New |
+| Quality | Auto, Light, Balanced, High, 4K; instances trimmed to the camera; resolution adapts to frame time | Map to Low, Medium, High, Ultra |
+| Tests | Local Playwright scripts, not in the repository | Move into the repository |
+
+Largest risks: the frame loop, start-up and controls all share `js/main.js`, and no test has run on real graphics hardware. Speed on Intel UHD 630 is unknown.
+
+## 2. Route evidence
+
+| Item | Finding | Confidence |
+| --- | --- | --- |
+| Angamaly to the Periyar, 7.36 km | Mapped in detail as under construction. Reported as built and unopened | High |
+| Periyar to Erumeli, 101.4 km | Mapped in OpenStreetMap as proposed, with 92 points | Approximate |
+| Total | 108.8 km mapped, 111 km published | Agrees within 2% |
+| Station order and distance | 14 stations, published distances. Scaled onto the mapped line they fall within 2.6 km of the point nearest each named place | Good for order, approximate for position |
+| Survey status | Boundary stones reported from Angamaly to Ramapuram; aerial survey only beyond. Reported June 2025 | As reported |
+| River crossings | Periyar, Kaliyar, Thodupuzha, Meenachil, Chittar and smaller streams | Rivers real; bridges conceptual, except the Periyar bridge, reported as built |
+| Land within 500 m | About 92% tree cover, 4% built-up. Satellite classes cannot separate rubber, coconut and forest | Measured |
+
+Known limits:
+- Some mapped pieces are straight for up to 7.35 km, so local curves are not known. Hills over the line there may mean a tunnel, a cutting or simply a coarse drawing. The data does not say which.
+- No official alignment drawing, gradient table or tunnel list was found.
+- Elevation is a surface model. It includes treetops and roofs, so it must be lowered under trees before track is laid on it.
+- The 1 in 100 gradient in `profile.csv` is an assumption, not a published figure.
+- Station buildings from Perumbavoor to Erumeli do not exist. Every design there will be labelled conceptual.
+
+## 3. Main finding
+
+The ride currently passes through town centres. The mapped line passes beside them, 0.04 to 2.65 km away. Its present station coordinates also came from a Google place search. Phase 3 replaces both with the open data in `data/`.
+
+## 4. Data files
+
+| File | Contents |
+| --- | --- |
+| `data/route.geojson` | Line, split into built and proposed |
+| `data/stations.json` | 14 stations: position, published distance, checks, height, land cover, status |
+| `data/crossings.geojson` | Water and road crossings, with distance along the line |
+| `data/profile.csv` | Height, illustrative track level and land cover every 200 m |
+
+Credits: © OpenStreetMap contributors (ODbL) through Overture Maps; Copernicus DEM GLO-30, © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; ESA WorldCover 2021 (CC BY 4.0). Distances and status: Onmanorama, 5 June 2025.
+
+## 5. Phases
+
+Each phase ships only after its check passes, with screenshots and a clean browser console.
+
+| Phase | Delivers | Check |
+| --- | --- | --- |
+| 3. Real route and land | Real line, heights, rivers, roads and land cover, streamed in chunks. Real-distance and cinematic modes | Train stays on the rails for the whole line in both modes; no gap in the land |
+| 4. One station | Kalady, the only new station already built, as the prototype. Building, platform, shelter, tea stall, forecourt | Reviewed against photographs supplied or licensed |
+| 5. Stopping | The 12-state arrival and departure sequence, doors, dwell, skip | Doors within 0.5 m of their platform marks at all 14 stops; doors never open while moving |
+| 6. Passengers | People with origin, destination, coach and seat; queues, boarding, exit | Head count balances after a full run; nobody boards a moving train |
+| 7. Walking | First-person mode, collision, seats, phone controls | A full trip on foot: platform, seat, exit |
+| 8. Vendors | Tea and snack sellers, orders, virtual rupees | Player and passengers can both buy |
+| 9. Sound | Engine, track, rain, station announcements in three languages | Volume controls work; inside and outside differ |
+| 10. All stations | 14 individual stations in three sizes | Each differs in plan and setting |
+| 11. Finish and speed | Occlusion, compressed assets, tuned presets | 30 frames per second on a real UHD 630 on Low |
+| 12. Release | Full regression test | Every acceptance item in the brief |
+
+## 6. Inputs needed
+
+1. **People.** Convincing Kerala passengers need licensed, animated 3D models. Code-drawn figures would look like placeholders, which the brief rules out.
+2. **Voices.** Vendor calls and announcements need recordings, or approval to use a generated voice.
+3. **A UHD 630 computer** to test on. Nothing here can measure that hardware.
+4. **Reference pictures** as files. The shared links do not expose the images.
+
+## Phase 4 status: done (preview)
+Kalady is built in full (`js/town.js`): two platforms, a loop line, canopies, footbridge, gantries, stalls, station building and forecourt. The layout is a concept in the manner of Kerala's working stations, not a survey of the real Kalady building. New camera: On the platform. People, sounds and stopping at the platform belong to later phases.
