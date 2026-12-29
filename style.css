@@ -1,0 +1,44 @@
+:root{color-scheme:dark;--ivory:#f8f1e0;--gold:#e8bd62;--shade:rgba(16,20,14,.62)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:#1c2419;color:var(--ivory);font:16px/1.4 "Anek Latin",system-ui,sans-serif}
+#stage{position:fixed;inset:0}
+#view{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+#fade{position:absolute;inset:0;background:#10140e;opacity:0;pointer-events:none;transition:opacity .45s}
+#fade.on{opacity:1}
+#loader{position:absolute;inset:0;display:grid;place-items:end start;padding:clamp(20px,5vw,64px);background:#1c2419;transition:opacity 1.2s;z-index:5}
+#loader.done{opacity:0;pointer-events:none}
+#loader h1{font-size:clamp(40px,8vw,84px);font-weight:700;line-height:1;margin:0 0 8px}
+#loader p{margin:0 0 18px;max-width:46ch}
+.bar{width:min(420px,70vw);height:3px;background:#4b5440}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+#hud{position:absolute;inset:auto 0 0;padding:120px clamp(14px,2.4vw,34px) 14px;pointer-events:none;background:linear-gradient(to top,rgba(12,16,10,.7),rgba(12,16,10,.26) 55%,transparent)}
+#hud p{margin:0}#where,#map text{text-shadow:0 1px 8px #000a}
+#name{font-size:clamp(30px,4.6vw,60px);font-weight:700;line-height:1;margin:2px 0 0;letter-spacing:-.01em}
+#ml{font:500 clamp(17px,1.8vw,23px)/1.4 "Anek Malayalam","Noto Sans Malayalam",sans-serif;color:var(--gold)}
+#facts{margin-top:8px!important;font-variant-numeric:tabular-nums}
+#facts b{font-size:22px;font-weight:700}
+#facts span{display:inline-block;width:14px}
+@media(max-width:600px){#facts{font-size:14px;white-space:nowrap}#facts b{font-size:18px}#facts span{width:4px}}
+#status{font-size:14px;opacity:.85}
+#map{display:block;width:100%;height:clamp(150px,27vh,250px);overflow:visible}
+#map path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#map g.st{cursor:pointer;pointer-events:all}
+#map g.st:focus-visible circle{stroke:#fff;stroke-width:3}
+#map g.st:focus{outline:none}
+#map text{fill:var(--ivory);font-size:13px;font-weight:500}
+#controls{margin-top:10px;pointer-events:auto}
+#controls label{display:block;font-size:13px;opacity:.85;line-height:1.2}
+button,select{min-height:44px;font:500 16px "Anek Latin",system-ui,sans-serif;color:var(--ivory);background:var(--shade);border:1px solid rgba(248,241,224,.4);border-radius:3px;padding:0 14px}
+select{width:100%;padding:0 8px}
+button:hover,select:hover{border-color:var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#play{background:var(--gold);border-color:var(--gold);color:#1c2419;min-width:92px;font-weight:700}
+#speed{width:100%;height:44px;accent-color:var(--gold);display:block}
+#hide{position:absolute;top:14px;right:14px}
+#note{position:absolute;top:14px;left:clamp(14px,2.4vw,34px);margin:0;max-width:52ch;font-size:13px;line-height:1.35;text-shadow:0 1px 5px #000a,0 0 2px #0008;padding-right:150px}
+.bare #hud,.bare #note{display:none}
+.bare #hide{opacity:.45}.bare #hide:hover,.bare #hide:focus-visible{opacity:1}
+@media(max-width:600px){#map text{font-size:12px}#note{font-size:12px}#hud{padding-top:70px}}
+@media(max-height:520px){#map{height:120px}#status{display:none}#hud{padding-top:30px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
