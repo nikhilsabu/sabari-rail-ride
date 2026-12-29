@@ -5,11 +5,12 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from './mat.js';
 import {std,M,glow} from './mat.js';
+import {Q} from './quality.js';
 import * as R from './route.js';
 import {rusty} from './pbr.js';
 import {DS,N,LEN,BR,X,Z,TX,TZ,rng,clamp,mix,ss,land,frame,place,rail,highland,STATIONS} from './route.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-export const COUNT={trees:700,bushes:1500,grass:5000,stones:3200};
+export const COUNT={trees:700,bushes:1500,grass:5000,stones:Q.lite?1500:3200};
 const RANGE=640;                                   // metres of line planted at any moment
 
 // a ring of arching leaves: areca crown, banana plant, fern
@@ -32,7 +33,7 @@ export function buildBelt(scene,world,opt){
  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=V(),sc=V(),col=new THREE.Color(),o={},pools=[];
  let seed=0;
  for(const [name,list] of Object.entries(GROUPS))for(const [n,parts,d0,sprd,s0,s1] of list){seed++;
-  const I=parts.map(([g,mat,leaf,lite])=>{const i=new THREE.InstancedMesh(g,mat,n);i.castShadow=name!=='grass';i.receiveShadow=true;i.frustumCulled=false;if(leaf)i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);i.name=name;if(name==='grass')i.userData.nr=true;scene.add(i);if(lite){i.userData.nr=true;const l=new THREE.InstancedMesh(lite,mat,1);l.count=n;l.instanceMatrix=i.instanceMatrix;l.instanceColor=i.instanceColor;l.frustumCulled=false;l.userData.refl=name==='trees'?2:1;scene.add(l)}return i});
+  const I=parts.map(([g,mat,leaf,lite])=>{const i=new THREE.InstancedMesh(g,mat,n);i.castShadow=name==='trees'||name==='bushes'&&!!Q.bushShadow;i.receiveShadow=true;i.frustumCulled=false;if(leaf)i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);i.name=name;if(name==='grass')i.userData.nr=true;scene.add(i);if(lite){i.userData.nr=true;const l=new THREE.InstancedMesh(lite,mat,1);l.count=n;l.instanceMatrix=i.instanceMatrix;l.instanceColor=i.instanceColor;l.frustumCulled=false;l.userData.refl=name==='trees'?2:1;scene.add(l)}return i});
   pools.push({name,n,I,d0,sprd,s0,s1,seed,at:new Int32Array(n).fill(-1e9),step:RANGE/n})}
  const ground=(x,z,i)=>{const h=world.heightAt(x,z);if(h!==null)return h;return land(x,z,near(i),o)};
  const near=i=>{const a=[];for(let k=Math.max(0,i-56);k<Math.min(N,i+56);k+=2)a.push(k);return a};

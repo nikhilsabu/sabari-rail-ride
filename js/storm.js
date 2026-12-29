@@ -5,6 +5,7 @@ import {U} from './mat.js';
 import * as R from './route.js';
 import {X,Y,Z,TX,TZ,N,DS,at,place,clamp,rng} from './route.js';
 import {TRAIN} from './train.js';
+import {Q} from './quality.js';
 export const NP=8;                                               // small lamps that light the air: 4 station, 2 tail, 2 signal
 const arr=()=>[...Array(NP)].map(()=>new THREE.Vector4());
 // one set of light values shared by fog, rain, splashes and wheel spray
@@ -22,7 +23,7 @@ function trackMap(renderer){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<N;i++){a
 function noise3(){const n=32,r=rng(303),d=new Uint8Array(n*n*n);for(let i=0;i<d.length;i++)d[i]=r()*255;const t=new THREE.Data3DTexture(d,n,n,n);t.format=THREE.RedFormat;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;return t}
 
 const VS='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
-export class AirPass extends Pass{constructor(renderer,camera,head,src,small){super();this.src=src;this.active=true;this.camera=camera;this.head=head;this.small=small;this.scale=small?.34:.5;const tm=this.map=trackMap(renderer);
+export class AirPass extends Pass{constructor(renderer,camera,head,src,small){super();this.src=src;this.active=true;this.camera=camera;this.head=head;this.small=small;this.scale=Q.air;const tm=this.map=trackMap(renderer);
   this.rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
   this.u={...L,uT:U.uT,uHaze:U.uHaze,uSun:U.uSun,uSunCol:U.uSunCol,tDepth:{value:null},iP:{value:new THREE.Matrix4()},iV:{value:new THREE.Matrix4()},cam:{value:new THREE.Vector3()},tTrk:{value:tm.t},box:{value:tm.box},tN:{value:noise3()},uS:{value:0},uSpd:{value:0},uGy:{value:0},uMist:{value:0},uFog:{value:0},uAmb:{value:1},tSh:{value:null},mSh:{value:new THREE.Matrix4()},uSh:{value:0}};
   this.q=new FullScreenQuad(new THREE.ShaderMaterial({uniforms:this.u,depthTest:false,depthWrite:false,vertexShader:VS,fragmentShader:`
@@ -73,7 +74,7 @@ void main(){if(on<.5){gl_FragColor=texture2D(tDiffuse,u);return;}float z=ld(u);v
 
 // ---- rain: wind-driven streaks around the camera, in the headlamp beam and under the station lamps, all lit
 export const D={tDepth:{value:null},res:{value:new THREE.Vector2(1,1)}};const ZT='uniform sampler2D tDepth;uniform vec2 res;';
-export function buildRain(fx,small){const scene=fx;const G=small?[2600,1100,260,0]:[8500,4200,800,800],T=G.reduce((a,b)=>a+b),r=rng(5),A=new Float32Array(T*4),B=new Float32Array(T*2);let i=0;G.forEach((n,g)=>{for(let k=0;k<n;k++,i++){A.set([r(),r(),r(),g],i*4);B.set([r(),r()],i*2)}});
+export function buildRain(fx,small){const scene=fx;const G=[8500,4200,800,small?0:800].map(n=>Math.round(n*Q.rain)),T=G.reduce((a,b)=>a+b),r=rng(5),A=new Float32Array(T*4),B=new Float32Array(T*2);let i=0;G.forEach((n,g)=>{for(let k=0;k<n;k++,i++){A.set([r(),r(),r(),g],i*4);B.set([r(),r()],i*2)}});
  const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);g.setAttribute('a',new THREE.InstancedBufferAttribute(A,4));g.setAttribute('b',new THREE.InstancedBufferAttribute(B,2));g.instanceCount=T;
  const u={...D,...L,uT:U.uT,uHaze:U.uHaze,uSunCol:U.uSunCol,uNight:U.uNight,cC:{value:[0,1,2,3].map(()=>new THREE.Vector3())},cS:{value:[new THREE.Vector3(38,24,38),new THREE.Vector3(66,20,66),new THREE.Vector3(15,8,15),new THREE.Vector3(15,8,15)]},uPx:{value:.001},uK:{value:1},drift:{value:new THREE.Vector3()}};
  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,side:THREE.DoubleSide,uniforms:u,vertexShader:`attribute vec4 a;attribute vec2 b;uniform vec3 cC[4],cS[4],uGust,uVel,drift,uHaze,uSunCol;uniform float uT,uPx,uK,uNight;varying float al,x;varying vec3 col;${LIT}
@@ -84,7 +85,7 @@ void main(){int k=int(a.w+.5);vec3 S=cS[k],C=cC[k];float sp=8.6+3.2*b.x;vec3 fal
  fragmentShader:ZT+`varying float al,x;varying vec3 col;void main(){if(gl_FragCoord.z>texture2D(tDepth,gl_FragCoord.xy/res).x)discard;gl_FragColor=vec4(clamp(col,0.,2.5),clamp(al*(1.-x*x),0.,1.));}`});
  const rain=new THREE.Mesh(g,m);rain.frustumCulled=false;rain.renderOrder=7;rain.userData.nr=true;scene.add(rain);
  // splashes: ballast, cess, platform-side ground and the coach roofs
- const NS=small?500:1700,s=new THREE.InstancedBufferGeometry(),E=new Float32Array(NS*4);for(let k=0;k<NS;k++)E.set([r(),r(),r(),r()<.34?1:0],k*4);s.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));s.setIndex([0,1,2,0,2,3]);s.setAttribute('a',new THREE.InstancedBufferAttribute(E,4));s.instanceCount=NS;
+ const NS=Math.round(1700*Q.rain),s=new THREE.InstancedBufferGeometry(),E=new Float32Array(NS*4);for(let k=0;k<NS;k++)E.set([r(),r(),r(),r()<.34?1:0],k*4);s.setAttribute('position',new THREE.Float32BufferAttribute([-1,0,0,1,0,0,1,1,0,-1,1,0],3));s.setIndex([0,1,2,0,2,3]);s.setAttribute('a',new THREE.InstancedBufferAttribute(E,4));s.instanceCount=NS;
  const su={...D,...L,uT:U.uT,uHaze:U.uHaze,uSunCol:U.uSunCol,o:{value:new THREE.Vector3()},f:{value:new THREE.Vector3()},ro:{value:new THREE.Vector3()},rf:{value:new THREE.Vector3()},uPx:u.uPx};
  const sm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:su,vertexShader:`attribute vec4 a;uniform vec3 o,f,ro,rf,uHaze,uSunCol;uniform float uT,uPx;varying vec2 q;varying float k,fd;varying vec3 col;${LIT}
 float h(float n){return fract(sin(n*127.1)*43758.5);}

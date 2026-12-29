@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {std,M,glow,canvas,tex} from './mat.js';
+import {Q} from './quality.js';
 import {rail,cant,curv,basis,rng,clamp,STATIONS} from './route.js';
 import {Dynamics} from './motion.js';
 import {rusty,weather,bodyNormal,normalMap,glassMat,glassU} from './pbr.js';
@@ -54,7 +55,8 @@ function skin(kind,seed){const loco=kind==='loco',ac=kind==='ac',L=loco?LL:LC,r=
   g.strokeStyle='rgba(20,8,8,.55)';g.lineWidth=3;for(let z=4;z<L-3;z+=1.95)g.strokeRect(X(z),yy(1.78),X(1.75),yy(1.14)-yy(1.78));
  }
  weather(g,m,SW,SH,yy,X,false,seed+90);
- return{wins,map:tex(c,{rep:0}),orm:tex(o,{rep:0,data:1}),normal:bodyNormal(yy,X,false,wins,loco?[]:doors,L)}}
+ const half=k=>{if(Q.skin===1)return k;const [d,e]=canvas(SW*Q.skin,SH*Q.skin);e.imageSmoothingQuality='high';e.drawImage(k,0,0,d.width,d.height);k.width=k.height=1;return d};
+ return{wins,map:tex(half(c),{rep:0}),orm:tex(half(o),{rep:0,data:1}),normal:bodyNormal(yy,X,false,wins,loco?[]:doors,L)}}
 // end walls: coach gangway end, last-vehicle end, locomotive cab
 function endSkin(kind){const W=1024,H=960,[c,g]=canvas(W,H),[o,m]=canvas(W,H),[hc,h]=canvas(W,H),r=rng(77),x=a=>(a+1.65)/3.3*W,y=a=>(1-(a-1)/3.1)*H;
  const R=(x0,y1,x1,y0,col,ro=.4,me=0,hv)=>{for(const [k,f]of[[g,col],[m,`rgb(255,${ro*255|0},${me*255|0})`],[h,hv]])if(f){k.fillStyle=f;k.fillRect(x(x0),y(y1),x(x1)-x(x0),y(y0)-y(y1))}};
