@@ -124,3 +124,18 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:600px){#note{max-width:calc(100vw - 150px)}.walk #sbox{top:66px}#sbox button{padding:0 12px;font-size:15px}#caption{top:26%;font-size:16px}}
 #caption:not([hidden])~#walkui #whint{display:none}
 @media(max-width:600px){#note{top:66px;max-width:calc(100vw - 32px)}}
+
+/* journey details */
+#leave,#jdb{white-space:nowrap}
+#jdb,#jd{pointer-events:auto}
+#jdb{min-height:32px;padding:0 12px;border:1px solid rgba(248,241,224,.34);border-radius:3px;background:none;color:var(--ivory);font:600 15px/1 "Anek Latin",system-ui,sans-serif;cursor:pointer}
+#jdb:hover,#jdb[aria-expanded=true]{border-color:var(--gold);color:var(--gold)}#jdb:focus-visible{outline:2px solid var(--ivory);outline-offset:2px}
+#jd{position:absolute;left:clamp(16px,2.6vw,40px);bottom:calc(100% - 48px);width:min(340px,calc(100vw - 32px));padding:14px 16px 12px;border:1px solid rgba(248,241,224,.2);border-radius:4px;background:rgba(13,17,12,.93);z-index:3}
+#jd[hidden]{display:none}
+body:has(#jd:not([hidden])) #note{visibility:hidden}
+#jd dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:0;font-size:15px;line-height:1.35}
+#jd dt{font-weight:400;opacity:.72}#jd dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#jd p{margin:10px 0 0;padding-top:9px;border-top:1px solid rgba(248,241,224,.16);font-size:13px;opacity:.75}
+.walk:not(.full) #jd{bottom:auto;top:100%}
+#sndp .tick{display:flex;gap:10px;align-items:flex-start;max-width:250px;line-height:1.35}#sndp .tick[hidden]{display:none}#sndp .tick input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--gold)}
+@media(pointer:coarse){#jdb,#leave{min-height:44px}}

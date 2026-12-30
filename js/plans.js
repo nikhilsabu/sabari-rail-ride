@@ -35,6 +35,6 @@ export function layout(t){const p=t.plan,T=things(p),O=[],bench=[],box=(d,x,hd,h
  if(p.fob)box(-80,-9.6,8.2,1.15);
  const way=p.size?[[ex-.6,-5.4],[ex-.6,-10.6],[ex,-12.4],[ex+.05,-15.4]]:[[ex,-4.6],[ex,-7.6],[ex,-10.4]];
  const L=p.b[1],m=midB(p),vp=p.size?[...Array(L/4+1)].map((_,i)=>m-L/2+i*4):[];
- return{O,bench,way,cams:[[67.5,-4.95,2.4],[64.6,-4.9,2.2],[67.5,-7.2,1.0],[19,-4.55,1.3]],end:E-3,vp,keeper:T.stalls.find(q=>q[1]==='tea')?.[0]??null,
+ return{O,bench,way,cams:[...T.stalls.filter(q=>q[1]==='tea').map(([d])=>[d+2.7,-6.75,1.1]),[67.5,-4.95,2.4],[64.6,-4.9,2.2],[67.5,-7.2,1.0],[19,-4.55,1.3]],end:E-3,vp,keeper:T.stalls.find(q=>q[1]==='tea')?.[0]??null,
   back:d=>p.size?(Math.abs(d-m)<L/2+1?-14.05:dep+.3):dep+.3}}
 export const lampPosts=p=>{const [,a,b]=p.can,o=[];for(const d of[-88,-70,-52,-34,-22,24,36,54,72,88])if(d<a-6||d>b+6)if(!(p.fob&&d<-68&&d>-94))o.push(d);return o};

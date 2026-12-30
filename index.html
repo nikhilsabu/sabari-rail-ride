@@ -27,10 +27,10 @@
       <div class="col-12 col-xl-4" id="where">
         <p id="lead">Next station</p>
         <h2 id="name">Kalady</h2>
-        <p id="sub"><span id="ml" lang="ml">കാലടി</span> <span id="facts"><b id="kmh">0</b> km/h, <b id="km">0.0</b> of 111 km</span> <button id="leave" type="button" hidden>Leave now</button></p>
+        <p id="sub"><span id="ml" lang="ml">കാലടി</span> <span id="facts"><b id="kmh">0</b> km/h, <b id="km">0.0</b> of 111 km</span> <button id="leave" type="button" hidden>Leave now</button><button id="jdb" type="button" aria-expanded="false" aria-controls="jd">Details</button></p>
       </div>
       <div class="col-12 col-xl-8" id="controls">
-        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="platform">On the platform</option><option value="doors">At the doors</option><option value="inside">Coach aisle</option><option value="window">Window seat</option><option value="walk">Walk around</option></select>
+        <select id="cam" hidden><option value="auto">Film</option><option value="rear">Behind the train</option><option value="front">Low front</option><option value="quarter">Three-quarter</option><option value="side">Through the trees</option><option value="wheels">Wheels</option><option value="static">Trackside</option><option value="aerial">Aerial</option><option value="cab">Driver's cab</option><option value="vendor">Tea stall</option><option value="platform">On the platform</option><option value="doors">At the doors</option><option value="inside">Coach aisle</option><option value="window">Window seat</option><option value="walk">Walk around</option></select>
         <select id="light" hidden><option value="night">Night</option><option value="morning">Morning</option><option value="noon">Midday</option><option value="monsoon">Overcast</option><option value="dusk">Dusk</option></select>
         <select id="surface" hidden><option value="2">Heavy rain</option><option value="1">After rain</option><option value="0">Dry</option></select>
         <select id="journey" hidden><option value="cine">Highlights</option><option value="real">Whole line</option></select>
@@ -42,6 +42,7 @@
     <div class="row justify-content-center">
       <div class="col-12 col-xl-10"><div id="line" role="group" aria-label="Route from Angamaly to Erumeli. Choose a station to go there."></div></div>
     </div>
+    <div id="jd" role="region" aria-label="Journey details" hidden><dl></dl><p>Simulated for this ride. Not live railway information.</p></div>
     <p id="status"></p>
   </section>
   <div id="sbox">
@@ -51,6 +52,7 @@
       <label>Weather and nature <input type="range" name="nature" min="0" max="100"></label>
       <label>People <input type="range" name="people" min="0" max="100"></label>
       <label>Announcements <input type="range" name="voice" min="0" max="100"></label>
+      <label class="tick" id="dvl" hidden><input type="checkbox" id="dv"> Read announcements aloud with this device's own voices</label>
     </div>
   </div>
   <p id="caption" role="status" hidden></p>
@@ -68,7 +70,7 @@
       <p id="swait" role="status"></p>
     </div>
     <div id="pad" aria-hidden="true"><i></i></div>
-    <div id="wtop"><span id="purse" title="Play money">₹300</span><button id="wmore" type="button" aria-expanded="false">Controls</button><button id="wfilm" type="button">Stop walking</button></div>
+    <div id="wtop"><span id="purse" title="Play money">₹300</span><button id="wmore" type="button" aria-expanded="false">Controls</button><button id="wback" type="button" aria-pressed="false">Third person</button><button id="wfilm" type="button">Stop walking</button></div>
   </section>
   <p id="note">The line, hills, rivers, roads and buildings follow real map data. Beyond Kalady the railway is only proposed: its stations, bridges, tunnels and trees here are imagined. <span id="credit">Map data © OpenStreetMap contributors via Overture Maps; Copernicus DEM; ESA WorldCover 2021.</span></p>
 </main>
@@ -96,6 +98,7 @@
 <link rel="modulepreload" href="js/stations.js">
 <link rel="modulepreload" href="js/town.js">
 <link rel="modulepreload" href="js/plans.js">
+<link rel="modulepreload" href="js/life.js">
 <link rel="modulepreload" href="js/marks.js">
 <link rel="modulepreload" href="js/route.js">
 <link rel="modulepreload" href="js/mat.js">

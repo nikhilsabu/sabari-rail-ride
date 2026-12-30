@@ -71,6 +71,8 @@ function props(){const m=mergeGeometries,cyl=(r0,r1,h,x,y,z,n=14)=>new THREE.Cyl
   duffel:m([solid(rr(.20,.26,.46,0,-.33,0),BAG,PROP),...[-1,1].map(s=>solid(new THREE.TorusGeometry(.15,.010,6,16,Math.PI).rotateY(1.57).translate(s*.03,-.21,0),SHOE,PROP))]),
   sidebag:m([solid(rr(.09,.24,.28,.225,.93,.01),BAG,HIPS),solid(new THREE.TorusGeometry(.27,.009,6,30).scale(.72,1.05,1).rotateY(0).rotateZ(.62).translate(.02,1.19,0).scale(1,1,1),SHOE,CHEST)]),
   phone:solid(box(.012,.145,.072,.188,.735,.052),SHOE,FL),
+  umbrella:m([solid(new THREE.SphereGeometry(.50,8,5,0,Math.PI*2,0,1.22).toNonIndexed().scale(1,.80,1).translate(-.10,1.66,.10),SHOE,CHEST),solid(cyl(.008,.008,1.0,-.12,1.63,.10,8).toNonIndexed(),STEEL,CHEST),solid(cyl(.016,.016,.10,-.12,1.14,.10,8).toNonIndexed(),SHOE,CHEST)]),
+  load:m([solid(rr(.62,.20,.40,0,1.80,0,.25),BAG,HEAD),solid(rr(.50,.17,.34,.02,1.99,0,.3),SHOE,HEAD),solid(new THREE.TorusGeometry(.10,.025,8,18).rotateX(Math.PI/2).translate(0,1.69,0),SHOE,HEAD)]),
   irumudi:m([solid(rr(.23,.17,.36,0,1.79,0,.7),BAG,HEAD),solid(rr(.15,.14,.16,0,1.78,.20,.8),BAG,HEAD),solid(rr(.15,.14,.16,0,1.78,-.20,.8),BAG,HEAD)]),
   cap:m([solid(cyl(.099,.086,.065,0,1.700,-.004,20).scale(1,1,1.1),BAG,HEAD),solid(cyl(.088,.088,.010,0,1.668,.075,18).scale(1,1,1),SHOE,HEAD)]),
   kettle:m([solid(new THREE.SphereGeometry(.115,18,12).scale(1,.92,1).translate(0,-.33,0),STEEL,PROP),solid(cyl(.105,.105,.02,0,-.43,0,18),STEEL,PROP),solid(cyl(.05,.075,.05,0,-.225,0,16),STEEL,PROP),solid(new THREE.SphereGeometry(.016,8,6).translate(0,-.19,0),SHOE,PROP),solid(new THREE.CylinderGeometry(.012,.024,.17,10).rotateX(.85).translate(0,-.30,.155),STEEL,PROP),solid(new THREE.TorusGeometry(.115,.008,6,20,Math.PI).rotateY(Math.PI/2).scale(1,1.9,1).translate(0,-.24,0),SHOE,PROP)]),
@@ -110,7 +112,7 @@ export function makeMaterial(pose,uCab){const face=FACE();
    {float i=vInf.x;if(i>0.){float up=inverseTransformDirection(normal,viewMatrix).y;reflectedLight.directDiffuse*=1.-i;reflectedLight.directSpecular*=1.-i;reflectedLight.indirectSpecular*=1.-i*.8;reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,diffuseColor.rgb*uCab*(.50+.42*up),i);}}`)});
  const d=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});d.onBeforeCompile=s=>{s.uniforms.tPose=pose;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\n'+HEADV.replace(/varying [^;]+;/g,'')).replace('#include <begin_vertex>','vec3 transformed=(skin4()*vec4(position,1.)).xyz;')};d.customProgramCacheKey=()=>'folkdepth';
  return{m,d}}
-export const OUTFITS=['shirt','mundu','saree','churidar'],PROPS=['backpack','trolley','duffel','sidebag','phone','irumudi','cap','flag','kettle','cups','flask','tray','cup','handcup','bite'];
+export const OUTFITS=['shirt','mundu','saree','churidar'],PROPS=['backpack','trolley','duffel','sidebag','phone','irumudi','cap','flag','kettle','cups','flask','tray','cup','handcup','bite','umbrella','load'];
 export function shapes(light){return{near:OUTFITS.map(k=>outfit(k,!light)),far:OUTFITS.map(k=>outfit(k,false)),props:props()}}
 
 // ---- poses: angles in radians. p = forward, o = outward, t = twist, f = bend

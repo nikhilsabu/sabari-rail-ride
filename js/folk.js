@@ -22,7 +22,7 @@ export class Folk{
   this.near=S.near.map(g=>mk(g,true));this.farM=S.far.map(g=>mk(g,!this.light));this.prop={};for(const k of PROPS)this.prop[k]=mk(S.props[k],k!=='phone');this.all=[...this.near,...this.farM,...Object.values(this.prop)]}
  bind(stops){this.stops=stops;stops.busy=()=>this.busy()}
  // ---- someone new
- person(o={}){const r=this.r,pick=a=>a[r()*a.length|0],woman=o.woman??r()<.46,child=o.child||0,old=!child&&(o.old??r()<.16),pil=o.pilgrim,staff=o.staff;let kind=woman&&!child?(old||r()<.5?2:3):r()<(old?.75:.24)&&!child?1:0;if(child&&woman)kind=3;if(pil)kind=r()<.8?1:0;if(staff)kind=0;
+ person(o={}){const r=this.r,pick=a=>a[r()*a.length|0],woman=o.woman??r()<.46,child=o.child||0,old=!child&&(o.old??r()<.16),pil=o.pilgrim,staff=o.staff;if(o.porter)o.woman=false;let kind=woman&&!child?(old||r()<.5?2:3):r()<(old?.75:.24)&&!child?1:0;if(child&&woman)kind=3;if(pil)kind=r()<.8?1:0;if(staff)kind=0;if(o.porter)kind=r()<.5?1:0;
   const fair=pick(SKINS),gold=pick(GOLD),c=[fair,pick(SHIRT),pick(TROUSER),old?(r()<.6?'#a8a49c':'#6d6862'):pick(HAIR),r()<.5?'#1c1714':'#5b3a22',gold,pick(BAGS)],pt=[0,0];
   if(kind===0){const q=r();pt[0]=q<.34?0:q<.62?1:q<.86?2:0;c[5]=pick(['#7088a0','#8a5a2a','#3c4a5c','#b0503c'])}
   if(kind===1){const q=r();if(q<.62){c[2]='#efe9da';pt[1]=4}else{c[2]=pick(['#3c5a7a','#6a7a4a','#8a4a3a']);pt[1]=1;c[5]='#e6dcc4'}}
@@ -30,10 +30,11 @@ export class Folk{
   if(kind===3){c[1]=pick(SILK);pt[0]=r()<.55?3:r()<.5?0:1;c[2]=pick(['#e8e2d0','#2b2f4a','#1f2530','#d8c8a4']);c[5]=pick(['#f0d8a0','#e6b23a','#efe6d2','#d98a9a'])}
   const props=[];let hand=null;
   if(pil){c[1]=r()<.45?c[0]:'#16171c';c[2]=r()<.8?'#15161a':'#7a3a16';pt[0]=pt[1]=0;c[4]=c[0];if(r()<.8){props.push('irumudi');c[6]=r()<.7?'#d8c9a0':'#8c2a22'}}
+  else if(o.porter){c[1]='#b3261e';c[2]=r()<.5?'#2b2f3a':'#efe9da';pt[0]=pt[1]=0;c[6]=pick(BAGS);props.push('load')}
   else if(staff){c[1]='#f1efe6';c[2]='#1b1f28';pt[0]=0;c[6]='#1b2438';c[5]='#1f7a3c';c[0]=pick(SKINS);props.push('cap')}
   else if(!child){const q=r();if(!old&&kind!==1&&kind!==2&&q<.40)props.push('backpack');else if(q<.62)hand='trolley';else if(q<.78)hand='duffel';else if(kind>1)props.push('sidebag')}
   const h=child?mix(.60,.80,child):(woman?mix(.89,.98,r()):mix(.95,1.06,r()))*(old?.975:1),face=staff?0:child?1:woman?(r()<.6?3:4):pil?(r()<.75?2:0):old?(r()<.5?5:0):r()<.55?0:1;
-  const q=pose({}),p={id:++this.uid,kind,col:c.map(hex),pt,face,h,g:h*(child?.98:mix(.90,1.14,r())*(old?1.03:1)),head:child?1.24-.14*child:1,old,child,staff,pil,props,hand,sp:(old?.82:child?1.0:mix(1.08,1.42,r())),tw:r()*50,mood:'stand',q,want:q,d:0,x:0,th:PI/2,v:0,g0:0,f:r()*6,path:[],hx:r()<.12?1:0,...o.more};return p}
+  const q=pose({}),p={id:++this.uid,kind,col:c.map(hex),pt,face,h,g:h*(child?.98:mix(.90,1.14,r())*(old?1.03:1)),head:child?1.24-.14*child:1,old,child,staff,porter:!!o.porter,pil,props,hand,sp:(old?.82:child?1.0:mix(1.08,1.42,r())),tw:r()*50,mood:'stand',q,want:q,d:0,x:0,th:PI/2,v:0,g0:0,f:r()*6,path:[],hx:r()<.12?1:0,...o.more};return p}
  dest(i,pil){if(pil)return 13;let w=0;for(let k=i+1;k<14;k++)w+=PULL[k]*(k-i<3?1:.8);let q=this.r()*w;for(let k=i+1;k<14;k++){q-=PULL[k]*(k-i<3?1:.8);if(q<=0)return k}return 13}
  seat(p){const c=this.r()*6|0;for(let n=0;n<6;n++){const k=(c+n)%6+1;const s=this.free(k);if(s>=0){p.coach=k;p.seat=s;return true}}return false}
  free(k){const used=new Set(this.on.filter(p=>p.coach===k).map(p=>p.seat));for(const L of this.sets.values())for(const p of L.P)if(p.coach===k&&p.state!=='gone')used.add(p.seat);if(this.kept&&this.kept[0]===k)used.add(this.kept[1]);const a=[];for(let s=0;s<SEATS;s++){if(used.has(s))continue;if(k===4){const [x,z]=this.spot(s);if(x>0&&z>-2.2&&z<1.0)continue}a.push(s)}return a.length?a[this.r()*a.length|0]:-1}
@@ -59,6 +60,8 @@ export class Folk{
   // station staff with the flag, and people who came to say goodbye or to meet someone
   const m=this.person({staff:1,woman:false});m.d=76.5;m.x=-3.7;m.state='stay';m.th=PI/2;P.push(m);
   for(let a=0,z=Math.round((i===13?7:4)*this.k);a<z;a++){const p=this.person({pilgrim:false});p.hand=null;p.props=p.props.filter(q=>q!=='backpack');p.state='stay';p.see=1;const D=this.door(1+(r()*6|0),r()<.5?-1:1);if(stand(p,D,null,3))P.push(p)}
+  // porters go back and forth between the building and the train
+  for(let a=0;a<t.plan.size;a++){const p=this.person({porter:1,woman:false,old:false});p.state='stay';p.hand=null;if(stand(p,L.way[0][0]+(a?22:-14),-5.2,4))P.push(p)}
   // a few come in late, from the building
   for(const p of P.filter(p=>p.state==='idle'&&!p.bench&&p.mood!=='talk'&&!p.child&&Math.abs(p.d-L.way[0][0])<30&&S.s<t.s-60).slice(0,Math.round(5*this.k)))T.late.push([p,p.d,p.x,150+r()*420]);for(const [p]of T.late){p.state='away';[p.d,p.x]=L.way.at(-1)}
   this.trade?.stock(T);
@@ -83,13 +86,14 @@ export class Folk{
    if(q.length&&(!l||l.state!=='alight'||l.x<-2.15)){const p=q[0];if(p.coach===this.cab&&p.state==='aisle'&&Math.abs(p.z)<9.3){p.wait=(p.wait||0)+dt;if(p.wait<9)continue}q.shift();this.on.splice(this.on.indexOf(p),1);this.count.left++;p.state='alight';p.d=D+e*1.22;p.x=-.12;p.v=.7;p.th=-PI/2;const lane=mix(-3.3,-4.6,r());p.path=[[D+e*.55,-.25],[D,-.85],[D,-1.7],[D-(r()-.5)*.3,-2.75],[D+(W[0][0]>D?.8:-.8),lane],[W[0][0]+(r()-.5)*.7,lane],...W.map(a=>[a[0]+(r()-.5)*.35,a[1]])];p.ghost=4;p.mood='stand';p.bench=null;P.push(p);T.last[k]=p;continue}
    // then those waiting, one at a time
    if(!q.length&&!st.exiting&&!st.hurry&&(!l||!/board|alight/.test(l.state)||l.x<-2.6||l.state==='board'&&l.x>-.75)){const n=T.Q[k].find(p=>p.state==='queue'&&p.ready&&(!l||l!==p));if(n&&!(l&&l.state==='alight'&&l.x>-2.9)){T.Q[k].splice(T.Q[k].indexOf(n),1);T.Q[k].forEach((p,j)=>this.slot(T,p,j));n.state='board';n.ghost=9;n.path=[[D,-2.5],[D,-1.75],[D,-.85],[D+e*.5,-.3],[D+e*1.3,-.12]];T.last[k]=n}}}
-  for(const p of P){if(p.state==='gone'||p.state==='away')continue;if(p.seller)this.trade.platform(p,dt,T,near);
+  for(const p of P){if(p.state==='gone'||p.state==='away')continue;if(p.seller)this.trade.platform(p,dt,T,near);if(p.porter)this.porter(p,dt,T);
    if(near&&p.state==='idle'&&(p.go===undefined?(p.go=r()*(p.old?1:5)):(p.go-=dt)<0)){p.state='queue';p.bench=null;p.ready=false;const q=T.Q[p.k];q.push(p);this.slot(T,p,q.length-1)}
    if(p.see&&here&&st.i===T.i&&st.state==='ACCELERATING')p.wave=1;if(p.see&&!here&&p.state==='stay'&&(p.go2=(p.go2??r()*9)-dt)<0){p.state='leave';p.wave=0;p.path=[[W[0][0]+(r()-.5)*.7,p.x>-6?p.x:-5.2],...W.map(a=>[...a])]}
    if(!here&&p.state==='queue'){p.state='idle';p.mood='stand';p.path=[]}
    this.move(p,dt,T);
    if(!p.path.length){if(p.state==='queue'){if(!p.ready){p.ready=true}p.face=p.face0??p.face}else if(p.state==='board'){p.state='in';p.origin=T.i;this.count.boarded++;if(p.coach===this.cab){const [x,z]=this.spot(p.seat);p.z=MARK-this.train.cons[this.cab].c-p.d;p.x=-.1;p.state='toSeat';p.path=[[0,Math.sign(p.z)*9.5],[0,z+.36],[x,z+.30]]}else this.sit(p);this.on.push(p);P[P.indexOf(p)]={state:'gone'}}else if(p.state==='alight'||p.state==='leave')p.state='gone'}}
   if(P.some(p=>p.state==='gone')){T.P=P.filter(p=>p.state!=='gone')}}
+ porter(p,dt,T){if(p.path.length||(p.rest=(p.rest??this.r()*14)-dt)>0)return;const W=T.L.way,r=this.r;if(p.out){p.out=0;p.props=[];p.rest=5+r()*9;p.path=[[W[0][0],-5.2],...W.slice(0,2).map(a=>[a[0]+(r()-.5)*.4,a[1]])]}else{p.out=1;p.props=['load'];p.rest=7+r()*12;p.path=[[W[0][0],-5.2],[clamp(this.door(1+(r()*6|0),r()<.5?-1:1)+2.2,-60,72),-5.3+r()*.4]]}}
  // queues stand either side of a door and leave the middle free
  slot(T,p,j){const D=this.door(p.coach,p.e),s=j%2?1:-1,row=j>>1;let d=D+s*1.0,x=-2.8-row*.74;for(let k=0;k<6&&!clearOf(T.L,d,x,.25);k++)x-=.3;const far=Math.abs(d-p.d)>5;p.path=far?[[d+Math.sign(p.d-d)*1.2,clamp(p.x,-5.4,-4.0)],[d,x]]:[[d,x]];if(p.x<-6)p.path.unshift([p.d>0?p.d+1.6:p.d+1.6,-5.2]);p.ready=false;p.aim=Math.atan2(-1.6-x,D-d)}
  move(p,dt,T){p.t=(p.t||0)+dt;const g=p.path[0];let v=0;if(g){let a=g[0]-p.d,b=g[1]-p.x,l=Math.hypot(a,b)||1e-6;const lastOne=p.path.length===1;if(l<(p.ghost>0?.10:lastOne?.12:.45)){p.path.shift();if(p.ghost>0)p.ghost--;if(lastOne)p.v*=.3}
@@ -107,6 +111,8 @@ export class Folk{
  stance(p,S){const t=S.t+p.tw,q={...pose({})},st=this.stops,s=Math.sin,w=s(t*.55)*.5+s(t*.23+2)*.5,walking=p.g0>.25,seated=p.state==='seated'||p.bench&&!p.path.length;q.sr=w*.022;q.hy=s(t*.31)*.28*s(t*.13+1);q.sp=.012*s(t*1.7)+(p.old?.17:0);q.hr=w*.03;
   if(p.staff){q.lp=-.35;q.lf=.9;q.lt=.5;if(/SIGNAL|ACCEL/.test(st.state)&&!p.gone){q.ro=.25;q.rp=2.0+.05*s(t*3);q.rf=.15;q.hy=0}}
   if(p.pil&&p.props.length&&!seated){q.rp=2.55;q.rf=.75;q.ro=.12;q.hy*=.3;q.hr=0}
+  if(p.porter&&p.props.length&&!seated){q.rp=2.5;q.rf=.72;q.ro=.16;q.hy*=.2;q.hr=0}
+  if(p.um){q.rp=.50;q.rf=1.72;q.rt=.10;q.ro=.02}
   if(p.hand){q.rf=.06;q.rp=.03;q.ro=.13}
   if(seated){q.sit=1;q.tl=1.50;q.tr=1.50;q.kl=1.50+.06*w;q.kr=1.50-.05*w;q.ol=.05;q.or=.05;q.lp=q.rp=.48;q.lf=q.rf=.72;q.lt=-.24;q.rt=.24;q.lo=q.ro=0;q.sp=-.06+(p.old?.12:0);
    if(p.mood==='sitphone'){q.lp=.42;q.lf=1.35;q.lt=-.4;q.hp=.42;q.hy=0}else if(p.mood==='doze'){q.hp=.40+.03*s(t*.9);q.hr=.26;q.hy=.1;q.sp=-.02}else if(p.mood==='gaze'){q.hy=(p.x>0?-.9:.9)*(p.state==='seated'?-1:1);q.hp=.03}return q}
@@ -120,19 +126,21 @@ export class Folk{
   if(st.standing&&p.state==='idle'&&!p.child&&p.hand===null&&p.mood==='stand'&&c>9){q.lp=-.25;q.rp=-.25;q.lf=q.rf=.9;q.lt=.5;q.rt=-.5}
   return q}
  // ---- put the visible ones on the graphics chip
- draw(cam,S,cabin,exposure){const st=this.stops,cin=S.c?.in,V=cam.position,dir=this.dir||(this.dir=new THREE.Vector3());cam.getWorldDirection(dir);const dt=clamp(S.t-(this.pt??S.t),0,.1);this.pt=S.t;const L=[],o={},night=U.uNight.value;
+ draw(cam,S,cabin,exposure){const st=this.stops,cin=S.c?.in,V=cam.position,dir=this.dir||(this.dir=new THREE.Vector3());cam.getWorldDirection(dir);const dt=clamp(S.t-(this.pt??S.t),0,.1);this.pt=S.t;const L=[],o={},night=U.uNight.value,me=this.me;this.wet=U.uRain.value>.3;
   if(cin&&cabin)this.uCab.value.copy(cabin.u.uTube.value).multiplyScalar(1.15/exposure);else this.uCab.value.setRGB(...(night?[.62,.44,.24]:[.20,.19,.17]));
-  for(const T of this.sets.values()){const s0=T.t.s;for(const p of T.P){if(p.state==='away'||p.state==='gone')continue;at(s0+p.d,o);const y=p.x>-2.1?mix(PH,1.121,ss(-2.05,-1.68,p.x)):PH,X=o.x+o.rx*p.x,Y=o.y+y,Z=o.z+o.rz*p.x,a=X-V.x,b=Z-V.z,D=Math.hypot(a,Y+1-V.y,b);if(D>this.far||D<.45||D>14&&a*dir.x+b*dir.z<-6)continue;const c=Math.cos(p.th),e=Math.sin(p.th);p.wx=[X,Y,Z,o.tx*c+o.rx*e,o.tz*c+o.rz*e];L.push([D,p,X,Y,Z,o.tx*c+o.rx*e,o.tz*c+o.rz*e,null,ss(-1.95,-1.35,p.x)])}}
+  for(const T of this.sets.values()){const s0=T.t.s,mine=me?.on&&!me.inside&&me.i===T.i&&me.behind;for(const p of mine?[...T.P,this.body(me)]:T.P){p.roof=T.t.plan.can.slice(1);if(p.state==='away'||p.state==='gone')continue;at(s0+p.d,o);const y=p.x>-2.1?mix(PH,1.121,ss(-2.05,-1.68,p.x)):PH,X=o.x+o.rx*p.x,Y=o.y+y,Z=o.z+o.rz*p.x,a=X-V.x,b=Z-V.z,D=Math.hypot(a,Y+1-V.y,b);if(D>this.far||D<.45||D>14&&a*dir.x+b*dir.z<-6)continue;const c=Math.cos(p.th),e=Math.sin(p.th);p.wx=[X,Y,Z,o.tx*c+o.rx*e,o.tz*c+o.rz*e];L.push([D,p,X,Y,Z,o.tx*c+o.rx*e,o.tz*c+o.rz*e,null,ss(-1.95,-1.35,p.x)])}}
   if(cin&&cabin){const M=this.train.cars[this.cab].matrix,v=this.v3||(this.v3=new THREE.Vector3());for(const p of[...this.on,...(this.trade?this.trade.riders:[])]){if(p.coach!==this.cab)continue;v.set(p.x,F+1,p.z).applyMatrix4(M);const D=v.distanceTo(V);if(D<.62)continue;v.set(p.x,F,p.z).applyMatrix4(M);const vx=v.x,vy=v.y,vz=v.z;v.set(p.state==='seated'?0:Math.sin(p.th),0,p.state==='seated'?1:-Math.cos(p.th)).transformDirection(M);p.wx=[vx,vy,vz,v.x,v.z];L.push([D,p,0,0,0,0,0,M,1])}}
   L.sort((a,b)=>a[0]-b[0]);if(L.length>this.N){this.hidden=L.length-this.N;L.length=this.N}for(const q of this.all)q.count=0;
   const A=this.A,m=this.m4||(this.m4=new THREE.Matrix4()),k=1-Math.exp(-dt*6.5);
   const put=(q,row,mm)=>{const n=q.count++;q.instanceMatrix.array.set(mm.elements,n*16);q.geometry.attributes.who.array[n]=row};
-  this.frame=(this.frame||0)+1;L.forEach(([D,p,X,Y,Z,fx,fz,M,ins],row)=>{p.wd=D;p.seenAt=this.frame;const w=this.posture(p,S),first=!p.live;p.live=1;for(const j of POSE)p.q[j]=first?w[j]:p.q[j]+(w[j]-p.q[j])*k;
-   const seat=M?.48:p.bench||.46;solve(p.q,p.g0*(1-p.q.sit),p.f,A,row*ROW*4,{seat:(seat)/p.h,head:p.head,stride:p.kind===1||p.kind===2?.86:1,prop:p.q.sit>.5?null:p.hand,holdR:!!p.hand||!!p.item||!!p.seller||p.pil&&p.props.length>0,arm:p.seller?.25:1});
+  this.frame=(this.frame||0)+1;L.forEach(([D,p,X,Y,Z,fx,fz,M,ins],row)=>{p.wd=D;p.seenAt=this.frame;p.um=!M&&this.wet&&!p.child&&!p.pil&&!p.staff&&!p.porter&&!p.seller&&!p.hand&&!p.item&&!p.bench&&p.x<-2.2&&!(p.d>p.roof[0]&&p.d<p.roof[1])&&p.x>-10.9;const w=this.posture(p,S),first=!p.live;p.live=1;for(const j of POSE)p.q[j]=first?w[j]:p.q[j]+(w[j]-p.q[j])*k;
+   const seat=M?.48:p.bench||.46;solve(p.q,p.g0*(1-p.q.sit),p.f,A,row*ROW*4,{seat:(seat)/p.h,head:p.head,stride:p.kind===1||p.kind===2?.86:1,prop:p.q.sit>.5?null:p.hand,holdR:!!p.um||p.porter&&p.props.length>0||!!p.hand||!!p.item||!!p.seller||p.pil&&p.props.length>0,arm:p.seller?.25:1});
    const b=(row*ROW+COL)*4;for(let c=0;c<7;c++){A[b+c*4]=p.col[c][0];A[b+c*4+1]=p.col[c][1];A[b+c*4+2]=p.col[c][2]}A[b+3]=ins;A[b+7]=p.pt[0];A[b+11]=p.pt[1];A[b+23]=p.face;
    const G=p.g,H=p.h;if(M){const c=Math.cos(p.th),e=Math.sin(p.th),th=p.state==='seated'?0:Math.atan2(e,-c),C=Math.cos(th),E=Math.sin(th);m.set(C*G,0,E*G,p.x,0,H,0,F,-E*G,0,C*G,p.z-(p.state==='seated'?.02:0),0,0,0,1).premultiply(M)}else m.set(fz*G,0,fx*G,X,0,H,0,Y,-fx*G,0,fz*G,Z,0,0,0,1);
-   put((D<this.nearD?this.near:this.farM)[p.kind],row,m);if(D<70){for(const n of p.props)if(!(p.q.sit>.5&&n==='backpack'))put(this.prop[n],row,m);if(p.hand&&p.q.sit<.5)put(this.prop[p.hand],row,m);if(D<22&&(p.mood==='phone'&&p.state==='idle'&&p.g0<.3||p.mood==='sitphone'&&p.q.sit>.5))put(this.prop.phone,row,m);if(p.staff)put(this.prop.flag,row,m);if(this.trade&&D<34)for(const n of this.trade.extras(p))put(this.prop[n],row,m)}});
+   put((D<this.nearD?this.near:this.farM)[p.kind],row,m);if(D<70){for(const n of p.props)if(!(p.q.sit>.5&&n==='backpack'))put(this.prop[n],row,m);if(p.um&&p.q.rf>1.2)put(this.prop.umbrella,row,m);if(p.hand&&p.q.sit<.5)put(this.prop[p.hand],row,m);if(D<22&&(p.mood==='phone'&&p.state==='idle'&&p.g0<.3||p.mood==='sitphone'&&p.q.sit>.5))put(this.prop.phone,row,m);if(p.staff)put(this.prop.flag,row,m);if(this.trade&&D<34)for(const n of this.trade.extras(p))put(this.prop[n],row,m)}});
   this.tex.needsUpdate=true;for(const q of this.all)if(q.count){for(const a of[q.instanceMatrix,q.geometry.attributes.who]){a.clearUpdateRanges();a.addUpdateRange(0,q.count*a.itemSize);a.needsUpdate=true}}}
+ // the visitor, when seen from behind
+ body(w){const b=w.body||(w.body=Object.assign(this.person({woman:false,old:false}),{state:'me',hand:null,props:['backpack']}));b.d=w.d;b.x=w.x;b.th=w.th;b.g0=clamp(w.v/1.15);b.f=w.bob/4.3*4.9/b.h;b.bench=w.bench?w.bench[2]:null;b.mood='stand';return b}
  // who sits where, for the windows seen from outside: one texel a seat, shirt colour, and skin shade in alpha
  seats(t){const a=t.image.data;a.fill(0);for(const p of this.on){if(p.state!=='seated')continue;const k=(p.coach*SEATS+p.seat)*4,c=p.col[1],q=v=>Math.round(255*Math.sqrt(v));a[k]=q(c[0]);a[k+1]=q(c[1]);a[k+2]=q(c[2]);a[k+3]=p.old?120:255}t.needsUpdate=true}
  get aboard(){return this.on.length}}

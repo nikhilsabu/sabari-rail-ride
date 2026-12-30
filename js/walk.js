@@ -78,12 +78,16 @@ export class Walker{
  // ---- for the camera
  view(o,S){const cs=Math.cos(this.th),sn=Math.sin(this.th),cp=Math.cos(this.ph),sp=Math.sin(this.ph),tall=innerHeight>innerWidth;o.fov=this.seat!==null?66:68;o.near=.1;o.far=70;o.min=0;o.fix=1;o.roll=0;
   if(this.inside){const c=S.s-this.C;o.in=1;o.eye=[this.x,this.y,this.z,this.x+sn*cp*3,this.y+sp*3,this.z-cs*cp*3];o.s=c-this.z;o.x=this.x;o.y=2.8;o.ts=c+6;o.tx=0;o.ty=2.5;o.sub=c+3;o.w={belt:c-300,stone:c-34,look:c,mirror:c+6,probe:c,splash:c-14,sun:c}}
-  else{const q=STATIONS[this.i].s+this.d;o.in=0;o.s=q;o.x=this.x;o.y=this.y;o.ts=q+cs*cp*6;o.tx=this.x+sn*cp*6;o.ty=this.y+sp*6;o.sub=q+cs*8;o.w={belt:q-300,stone:q-12,look:q+cs*14,mirror:q,probe:clamp(q,S.s-150,S.s-8),splash:q+cs*12,sun:q+cs*24}}
+  else if(this.third){// over the shoulder, closer wherever something stands behind
+   let D=2.7;const at=k=>[this.d-cs*k-sn*.34,this.x-sn*k+cs*.34],ok=k=>{const [d,x]=at(k);return x<-2.0&&x>-13.8&&Math.abs(d)<this.L().end&&this.L().O.every(([a,b,h,w])=>Math.abs(d-a)>h+.1||Math.abs(x-b)>w+.1)};while(D>.7&&!ok(D))D-=.2;this.bk=(this.bk??D)+(D-(this.bk??D))*.12;this.behind=this.bk>1.0;const K=this.behind?this.bk:0,[d,x]=K?at(K):[this.d,this.x],q=STATIONS[this.i].s+d;
+   o.in=0;o.s=q;o.x=x;o.y=this.y+(K?.28-sp*K*.5:0);o.ts=q+cs*cp*6;o.tx=x+sn*cp*6;o.ty=o.y+sp*6-(K?.35:0);o.sub=q+cs*6;o.w={belt:q-300,stone:q-12,look:q+cs*14,mirror:q,probe:clamp(q,S.s-150,S.s-8),splash:q+cs*12,sun:q+cs*24}}
+  else{this.behind=false;const q=STATIONS[this.i].s+this.d;o.in=0;o.s=q;o.x=this.x;o.y=this.y;o.ts=q+cs*cp*6;o.tx=this.x+sn*cp*6;o.ty=this.y+sp*6;o.sub=q+cs*8;o.w={belt:q-300,stone:q-12,look:q+cs*14,mirror:q,probe:clamp(q,S.s-150,S.s-8),splash:q+cs*12,sun:q+cs*24}}
   return o}}
 
 // ---- keys, mouse, touch pad and the small on-screen parts
 export function buildWalkUI(W,canvas,{toggle,film}){const touch=matchMedia('(pointer:coarse)').matches,ui=$('walkui');
- const live=()=>W.on;addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!/SELECT|INPUT/.test(e.target.tagName)){toggle();return}if(!live()||/SELECT|INPUT/.test(e.target.tagName))return;if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){W.keys.add(e.code);if(/Arrow/.test(e.code))e.preventDefault();hint(0)}if(e.code==='KeyE'&&!e.repeat)W.use()});
+ const live=()=>W.on;addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.ctrlKey&&!e.metaKey&&!/SELECT|INPUT/.test(e.target.tagName)){toggle();return}if(!live()||/SELECT|INPUT/.test(e.target.tagName))return;if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){W.keys.add(e.code);if(/Arrow/.test(e.code))e.preventDefault();hint(0)}if(e.code==='KeyE'&&!e.repeat)W.use();if(e.code==='KeyV'&&!e.repeat)behind()});
+ const behind=()=>{W.third=!W.third;W.bk=undefined;const b=$('wback');b.setAttribute('aria-pressed',W.third);b.textContent=W.third?'First person':'Third person'};$('wback').onclick=()=>{behind();$('wback').blur()};
  addEventListener('keyup',e=>W.keys.delete(e.code));addEventListener('blur',()=>W.keys.clear());
  let down=null;canvas.addEventListener('pointerdown',e=>{if(live()&&e.pointerType==='mouse')down=[e.clientX,e.clientY]});
  canvas.addEventListener('pointerup',e=>{if(live()&&down&&e.pointerType==='mouse'&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<4&&!document.pointerLockElement)try{const p=canvas.requestPointerLock?.();p?.catch?.(()=>{})}catch{}down=null});
@@ -94,5 +98,5 @@ export function buildWalkUI(W,canvas,{toggle,film}){const touch=matchMedia('(poi
  if(touch)document.body.classList.add('touch');
  let shown='',t=0;const hint=v=>{if(v){$('whint').textContent=v;$('whint').hidden=false;clearTimeout(t);t=setTimeout(()=>hint(0),9000)}else if(!$('whint').hidden&&(W.off=(W.off||0)+1)>20)$('whint').hidden=true};
  return{hint,say(v){W.off=-1e9;$('whint').textContent=v;$('whint').hidden=false;clearTimeout(t);t=setTimeout(()=>{$('whint').hidden=true;W.off=0},7000)},
-  start(){W.off=0;hint(document.body.classList.contains('touch')?'Use the pad to walk and drag to look around':'W A S D to walk, drag or click to look around, E to sit or act, C to change view')},
+  start(){W.off=0;hint(document.body.classList.contains('touch')?'Use the pad to walk and drag to look around':'W A S D to walk, drag or click to look around, E to sit or act, V to see yourself, C for the film')},
   sync(){const a=W.on&&W.act&&!W.trade?.shop?W.act.t:'';if(a===shown)return;shown=a;const b=$('act');b.hidden=!a;b.lastElementChild.textContent=a}}}

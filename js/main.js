@@ -9,6 +9,7 @@ import {Stops,MARK} from './stops.js';
 import {Folk} from './folk.js';
 import {seatT} from './pbr.js';
 import {Walker,buildWalkUI} from './walk.js';
+import {buildBirds,buildCab} from './life.js';
 import {Trade} from './trade.js';
 import {buildSoundUI} from './sound.js';
 import {Q,UHD,pick,software,tooSlow,choose,resumeAt,tuned,lastTune} from './quality.js';
@@ -85,6 +86,7 @@ async function start(){
  const grade=new ShaderPass(GRADE);comp.addPass(grade);
 
  const folk=new Folk(scene,train,Q);
+ const birds=buildBirds(scene),desk=buildCab(train);
  const night=buildNight(scene,line,train,line,small),spray=buildSpray(scene,train,small),wet=buildWet(renderer,scene,train,[way.gravM,way.railTop,way.railSide,world.riverM],small);world.hooks.tile=t=>wet.tag(t);
  // ---- state
  const S={journey:'cine',wet:2,s:START+MARK,v:0,target:95,play:true,light:'night',yaw:0,pitch:0,zoom:1,idle:9,t:0,done:0};
@@ -153,11 +155,17 @@ async function start(){
  const far=d=>d>=950?(d/1000).toFixed(1)+' km':Math.max(0,Math.round(d/50)*50)+' m',clock=t=>Math.floor(t/60)+':'+String(Math.ceil(t)%60).padStart(2,'0');
  const LEAD={BRAKING:'Arriving at',PLATFORM_ALIGNMENT:'Arriving at',STOPPED:'Arrived at',DOORS_OPENING:'Doors opening at',DOORS_CLOSING:'Doors closing at',DEPARTURE_SIGNAL:'Signal clear, leaving',ACCELERATING:'Leaving'};
  let last='',lead='',leave=false;const setLead=t=>{if(t!==lead){lead=t;$('lead').textContent=t}};
+ // ---- journey details: everything here comes from the simulation
+ const STATE={CRUISING:'Running',APPROACHING_STATION:'Coming to a station',BRAKING:'Slowing down',PLATFORM_ALIGNMENT:'Pulling in',STOPPED:'Stopped',DOORS_OPENING:'Doors opening',PASSENGERS_EXITING:'Passengers getting off',PASSENGERS_BOARDING:'Passengers boarding',STATION_DWELL:'Standing at the station',DOORS_CLOSING:'Doors closing',DEPARTURE_SIGNAL:'Waiting for the signal',ACCELERATING:'Leaving'};let jt=0;
+ function details(t,here){if(S.t-jt<.45&&S.t>=jt)return;jt=S.t;const p=stops,D=Math.max(0,t.s+MARK-S.s),k=walk.on&&walk.inside?walk.coach:folk.cab,n=folk.on.filter(q=>q.coach===k).length,min=Math.max(1,Math.round((D/Math.max(8,S.target/3.6*.82)+(D>300?25:0))/60)),end=(END-START)/1000;
+  const R0=[['Train',S.done?'At the end of the line':STATE[p.state]||'Running'],[p.standing?'At':'Next station',t.name],...(p.standing?[]:[['Distance to it',far(D)],['Arrives in','About '+min+' min']]),p.standing?['Leaves in',p.open&&p.left>0?clock(Math.ceil(p.left)):'Soon']:['Speed',Math.round(S.v*3.6)+' km/h'],['Passengers on board',folk.aboard],['In coach '+train.cons[k].code,n+' of 80 seats'],['Weather',$('surface').selectedOptions[0].textContent+', '+$('light').selectedOptions[0].textContent.toLowerCase()],['Journey done',Math.round(clamp((S.s-START)/(END-START))*100)+'%']];
+  $('jd').firstElementChild.innerHTML=R0.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}
+ $('jdb').onclick=e=>{const d=$('jd');d.hidden=!d.hidden;jt=-9;e.currentTarget.setAttribute('aria-expanded',!d.hidden)};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jd').hidden)$('jdb').click()});
  function hud(){const s=S.s,p=stops;$('kmh').textContent=Math.round(S.v*3.6);$('km').textContent=R.realKm(s-10).toFixed(1);
   let i=p.i;if(!p.calls&&s>STATIONS[i].s+95&&i<13)i++;const t=STATIONS[i],here=!p.calls&&Math.abs(s-t.s)<96;
   setLead(S.done?'End of the line':here?'Now passing':p.open?(p.waiting?'The train is waiting for you at':i===13?'Arrived at':p.left<=0?'Last passengers boarding at':'Leaving in '+clock(Math.ceil(p.left))+' from'):LEAD[p.state]||'Next station, '+far(p.d));
   const can=p.open&&!p.hurry&&!S.done;if(can!==leave){leave=can;$('leave').hidden=!can}
-  if(i+''!==last){last=i+'';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=t.plan.tag+'. '+(i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025');}route(s,i);sync();wui.sync();trade.sync()}
+  if(i+''!==last){last=i+'';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=t.plan.tag+'. '+(i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025');}route(s,i);if(!$('jd').hidden)details(t,here);sync();wui.sync();trade.sync()}
 
  // ---- the coach interior is fetched and prepared while the ride is already running
  let cabin=null,opening=null;const openCoach=()=>opening||(opening=import('./inside.js').then(async m=>{const C=m.buildInside(train,4);scene.add(C.root);C.root.visible=true;const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(C.root,camera,scene);renderer.setRenderTarget(keep);C.root.visible=false;await Promise.race([p,new Promise(r=>setTimeout(r,20000))]);cabin=C;window.ride.cabin=C;rig.ready=true}).catch(e=>{opening=null;console.warn('Coach interior not loaded',e)}));rig.car=train.cons[4];
@@ -171,12 +179,12 @@ async function start(){
   if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
   S.idle+=dt;if(S.idle>(S.c?.in?25:4)&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
  function draw(dt){const cp0=camera.position;if(Math.max(Math.abs(cp0.x),Math.abs(cp0.z))>(rig.post>.9?5200:6400)&&R.recentre(cp0.x,cp0.z)){lens.fresh=true;cull.dirty=true;rig.fresh=true}
-  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail,stops.hold);if(stops.doors||U.uDoor.value)train.doors(stops.doors,S.c?.in?folk.cab:-1);shot(dt);train.detail(camera.position,Q.lite?30:60);const w=S.w,c=S.c;folk.draw(camera,S,cabin,renderer.toneMappingExposure);trade.draw(camera,S,!!c.in,renderer.toneMappingExposure,U.uNight.value);sound.update(dt);
+  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail,stops.hold);if(stops.doors||U.uDoor.value)train.doors(stops.doors,S.c?.in?folk.cab:-1);shot(dt);desk.show(rig.name==='cab',S.v*3.6);birds.update(S.c.s,U.uRain.value);train.detail(camera.position,Q.lite?30:60);const w=S.w,c=S.c;folk.draw(camera,S,cabin,renderer.toneMappingExposure);trade.draw(camera,S,!!c.in,renderer.toneMappingExposure,U.uNight.value);sound.update(dt);
   way.sleepers(c.s+(w.look<c.s?-90:40),c.s);if(belt.update(w.belt,w.stone))cull.dirty=true;cull.update(rig.cutNow);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
   grade.uniforms.t.value=S.t%7;lens.d.focus.value.set(c.fn,c.ff);lens.m.uS.value=S.s;at(S.s,o);lens.m.uMove.value.set(o.tx,0,o.tz).multiplyScalar(S.s-(S.ps??S.s));if(Math.abs(S.s-(S.ps??S.s))>4)lens.fresh=true;S.ps=S.s;lens.m.amt.value=calm?0:.5*clamp(.0167/Math.max(dt,.004),.35,1.6);
   U.uWet.value=S.wet?1:0;U.uSpeed.value=S.v;rain.update(S.s,S.v,camera,w.splash,night.lamp.map(l=>l.position),dt,S.t,innerHeight*dpr);air.u.uS.value=S.s;air.u.uSpd.value=S.v;place(w.look,0,-1.15,P);air.u.uGy.value=P.y;
   if(cabin){const v=!!c.in;cabin.show(v);cabin.update(S.t,S.s,renderer.toneMappingExposure,U.uNight.value>0);IN.uIn.value=v?1:0;if(v){IN.uCar.value.copy(cabin.u.uBack.value);lens.d.focus.value.set(.3,120)}}
-  spray.update(S.s,S.v);if(c.in)spray.mesh.visible=false;wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===0||fr<3||rig.cutNow;comp.render(dt)}
+  spray.update(S.s,S.v);if(c.in||rig.name==='cab')spray.mesh.visible=false;wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===0||fr<3||rig.cutNow;comp.render(dt)}
  function loop(n){requestAnimationFrame(loop);const gap=n-prev;if(prev&&gap<11.5)return;const dt=Math.min(.05,gap/1000||.016);
   // one long gap is a hiccup or a tab coming back; two in a row are a computer that really is that slow
   const slow=gap>1000&&gap0>1000;gap0=gap;if(!document.hidden&&prev&&(gap<2500||slow)){if(tn<8)tn+=slow?4:1;else{acc+=Math.min(gap,4000);nf++;if(nf>=40||acc>1500){const ms=acc/nf;acc=nf=0;rate(ms);if(Q.fixed)calmRun=0;else if(ms>27){if(soft>1){ceil=soft*.9;soft=Math.max(1,soft/1.22);size();tn=2}else ease(ms);calmRun=0}else if(ms<19&&!stage){if(++calmRun>=2&&soft*1.02<Math.min(goal(),ceil)){soft=Math.min(goal(),ceil,soft*1.22);size();calmRun=0;tn=2;tuned(soft,stage)}}}}}prev=n;step(dt);draw(dt);hud()}

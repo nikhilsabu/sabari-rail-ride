@@ -132,3 +132,6 @@ High is about 14 percent lighter. What changed:
 - What suited a computer is remembered for its next visit. The Quality menu shows frames a second and the drawing size.
 
 Not changed: preparing the shaders is most of the loading time (about 10 of 14 seconds on the software renderer used for tests). The target of 30 frames a second on a UHD 630 is untested, because no such computer was available.
+
+## Phase 12 status: done
+Every point of the brief was checked: see docs/CHECKLIST.md for results and for what is not done.
