@@ -2,6 +2,7 @@
 // and a visitor can buy too, with play money. Prices are made up for the ride.
 import * as THREE from 'three';
 import {things} from './plans.js';
+import {lane} from './seats.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {std} from './mat.js';
 import {clamp,mix,ss,rng} from './route.js';
@@ -61,12 +62,12 @@ export class Trade{
   for(const p of this.riders){p.sayT-=dt;p.t=(p.t||0)+dt;if(p.coach!==F.cab){if(p.coach){if(p.job)this.end(p);p.coach=0;p.away=14+r()*10}p.away-=dt;if(p.away<0&&!st.standing&&!/ALIGN|BRAKING/.test(st.state)&&!this.riders.some(q=>q!==p&&q.coach)){const at=me?.on&&me.inside?Math.sign(me.z)||1:0,e=at&&Math.abs(me.z)>8.5?-at:r()<.5?-1:1;p.coach=F.cab;p.z=e*11.0;p.x=0;p.dir=-e;p.g0=0;p.v=0;p.call=1.2;p.th=p.dir>0?PI:0;p.saw=0;
       const c=F.on.filter(q=>q.coach===F.cab&&q.state==='seated'&&q.mood!=='doze'&&!q.item&&!(q.bought>this.now)&&!q.child).sort(()=>r()-.5).slice(0,5);p.stops=c.sort((a,b)=>(a.z-b.z)*p.dir)}continue}
    p.call-=dt;const visitor=me?.on&&me.inside&&me.coach===p.coach?me:null;let v=0;
-   if(p.job){const j=p.job,c=j.c,zc=j.me?(c.seat!==null?c.sz:c.z):c.z,x=j.me&&c.seat===null?0:(c.x||1);
+   if(p.job){const j=p.job,c=j.c,zc=j.me?(c.seat!==null?c.sz:c.z):c.z,x=j.me&&c.seat===null?0:(c.x||1)-lane(p.coach,p.z);
      if(!j.me&&c.state!=='seated'||j.me&&(!visitor||Math.abs(zc-p.z)>2.3)){this.end(p)}else{const f=j.me&&c.seat===null?(zc>p.z?PI:0):Math.sign(x)*PI/2;p.th+=ang(p.th,f)*Math.min(1,dt*6);if(j.me?this.waitMe(p,dt):this.serve(p,dt))this.end(p)}}
    else{if(p.call<0){p.call=8+r()*6;this.talk(p,CALL[p.seller][r()*3|0])}v=st.standing?0:.66;const n=p.stops[0];if(n&&(n.state!=='seated'||(n.z+.15-p.z)*p.dir<-.4))p.stops.shift();else if(n&&(n.z+.15-p.z)*p.dir<.06){p.stops.shift();p.job={c:n,ph:'ask',t:0,item:this.pickItem(p.seller)};this.talk(p,ASK[p.seller]);v=0}
      if(visitor&&!p.saw&&this.cool<=0){const z=visitor.seat!==null?visitor.sz+.15:visitor.z,g=(z-p.z)*p.dir;if(g<(visitor.seat!==null?.05:.95)&&g>-.5){p.saw=1;p.job={c:visitor,me:1,ph:'ask',t:0,wait:7};this.talk(p,ASK[p.seller],4);v=0}}
      p.th+=ang(p.th,p.dir>0?PI:0)*Math.min(1,dt*6)}
-   p.v+=(v-p.v)*Math.min(1,dt*6);p.z+=p.dir*p.v*dt;p.f+=p.v*dt*4.9/p.h;p.g0+=(clamp(p.v/.9)-p.g0)*Math.min(1,dt*6);if(p.z*p.dir>11.1){p.coach=0;p.away=45+r()*50}}}
+   p.v+=(v-p.v)*Math.min(1,dt*6);p.z+=p.dir*p.v*dt;p.x=lane(p.coach,p.z);p.f+=p.v*dt*4.9/p.h;p.g0+=(clamp(p.v/.9)-p.g0)*Math.min(1,dt*6);if(p.z*p.dir>11.1){p.coach=0;p.away=45+r()*50}}}
  // ---- a seller within reach of the visitor
  reach(W){const F=this.folk,cs=Math.cos(W.th),sn=Math.sin(W.th);if(W.inside){for(const p of this.riders)if(p.coach===W.coach&&Math.abs(p.z-W.z)<1.7)return p;return null}
   const T=F.sets.get(W.i);if(!T)return null;let b=null,m=3;for(const p of T.P){if(!p.seller)continue;const u=p.d-W.d,w=(p.keeper?-8.9:p.x)-W.x,l=Math.hypot(u,w);if(l<m&&l<(p.keeper?2.9:2)&&(u*cs+w*sn)/l>.2){m=l;b=p}}return b}

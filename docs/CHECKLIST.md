@@ -11,7 +11,7 @@ Checked on 30 December 2026. "Tested" means a script ran it in a real browser en
 | Identify proposed and conceptual things | Yes. Under every station name, in the on-screen note and in this folder |
 | Stop at every station | Yes. Tested at all 14; error under 0.15 m |
 | Passengers board and get off | Yes. Tested; the head count balances and nobody uses a moving door |
-| Accessible coach interiors | Partly. All six coaches can be walked, but A1 and B1 have the same seating as the others |
+| Accessible coach interiors | Yes. All six coaches can be walked. A1 is AC 2-tier and B1 AC 3-tier, with berths, side berths, tinted windows and curtains |
 | Tea and snack sellers | Yes, on platforms and in coaches |
 | Buying things | Yes, with play money, for you and for passengers |
 | Kerala station environments | Yes. 14 different plans, all our own designs |
@@ -24,7 +24,6 @@ Checked on 30 December 2026. "Tested" means a script ran it in a real browser en
 ## Not done
 
 - Recorded voices for announcements and sellers (the lines to record are in VOICES.md)
-- Air-conditioned coaches with berths, curtains and closed windows
 - Passengers standing and holding handrails (there are always enough seats)
 - Moving road traffic, and other trains passing
 - Going into station buildings, over the footbridge or on to platform 2
@@ -36,3 +35,7 @@ Checked on 30 December 2026. "Tested" means a script ran it in a real browser en
 ## Phase 12 added
 
 Driver's cab with a working speed dial, tea stall camera, third-person view (V), journey details, porters with head loads, umbrellas outside the shelters in rain, birds by day, luggage, bottles, sockets, coach and safety plates, announcements read by the device's own voices.
+
+## Added after phase 12: the air-conditioned coaches
+
+`js/seats.js` holds the seats and aisle of every coach, so passengers, sellers, the visitor and the windows seen from outside agree. `js/acoach.js` builds A1 and B1: nine bays of eight (72 seats) that match the nine windows on the outside of these coaches. Test: 18 minutes of running through station stops with each coach watched, nobody inside a berth or wall and no seat shared; 40,000 random steps by the visitor, no wrong place. The berths are day seats only: nobody lies down.

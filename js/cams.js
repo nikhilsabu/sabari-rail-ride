@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {place,at,curv,clamp,mix,ss,BR,TN,inTunnel,DS,N,START,END,STATIONS} from './route.js';
 import {things} from './plans.js';
+import {lane,isAC,bay} from './seats.js';
 const V=()=>new THREE.Vector3(),smoother=u=>u*u*u*(u*(6*u-15)+10);
 // critically damped follow: no overshoot, no snap
 const damp=(o,k,goal,time,dt)=>{const w=2/time,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x);const v=o[k+'V']||0,d=o[k]-goal,t=(v+w*d)*dt;o[k+'V']=(v-w*t)*e;return o[k]=goal+(d+t)*e};
@@ -24,7 +25,7 @@ export class Rig{constructor(train,heightAt,len,calm){Object.assign(this,{train,
   else if(n==='vendor'){const st=this.stop(S),k=things(st.plan).stalls.find(q=>q[1]==='tea');if(!k)return this.shot('doors',S,o);const q=st.s+k[0];o.s=q+3.0-creep*.7+n1*.06;o.x=-6.75+n2*.06;o.y=2.42+n3*.02;o.ts=q-.2;o.tx=-10.0;o.ty=2.0;o.fov=50;o.near=.3;o.far=40;o.sub=q;o.min=0;o.fix=1;o.w={belt:st.s-330,stone:st.s+20,look:st.s-10,mirror:q,probe:clamp(q,S.s-this.len+8,S.s-8),splash:q-6,sun:q}}
   else if(n==='static'){const c=this.spot??(this.spot=this.pick(S));o.s=c;o.x=6.3;o.y=1.25;const aim=Math.max(tail+4,Math.min(s-4,c+9));if(this.l.aimAt!==c){this.l.aimAt=c;this.l.aim=aim;this.l.aimV=S.v}else damp(this.l,'aim',aim,.85,S.dt||.016);o.ts=this.l.aim;o.tx=0;o.ty=2.3;const D=Math.abs(this.l.aim-c);o.fov=mix(50,27,ss(14,130,D));o.near=.45;o.far=70;o.sub=this.l.aim;o.min=1.0;o.fix=1;o.w={belt:s<c+20?c-330:c-260,stone:c-34,look:this.l.aim,mirror:mix(c,this.l.aim,.35),probe:clamp(c+6,tail+8,s-8),splash:c-14,sun:clamp(this.l.aim,c-70,c+70)}}
   else if(n==='walk')return S.walk.view(o,S);
-  else if(n==='inside'||n==='window'){const w=n==='window',c=s-this.car.c;o.in=w?2:1;o.eye=w?[.34+n2*.02,2.60+n3*.01,.0+n1*.03,1.60,2.40,-.66]:[n2*.05,2.74+n3*.03,7.3-creep*3.1,n2*.03,2.60,-6];o.s=c;o.x=0;o.y=2.8;o.ts=c+6;o.tx=0;o.ty=2.5;o.fov=w?64:62;o.near=.1;o.far=60;o.sub=c+3;o.min=0;o.fix=1;o.w={belt:c-300,stone:c-34,look:c,mirror:c+6,probe:c,splash:c-14,sun:c}}
+  else if(n==='inside'||n==='window'){const w=n==='window',c=s-this.car.c,A=lane(this.ci||4);o.in=w?2:1;o.eye=A?[A+n2*.04,2.80+n3*.02,7.9-creep*3.4,A-.42-creep*.25,2.50,creep*1.2-1]:w?[.34+n2*.02,2.60+n3*.01,.0+n1*.03,1.60,2.40,-.66]:[n2*.05,2.74+n3*.03,7.3-creep*3.1,n2*.03,2.60,-6];o.s=c;o.x=0;o.y=2.8;o.ts=c+6;o.tx=0;o.ty=2.5;o.fov=w?64:62;o.near=.1;o.far=60;o.sub=c+3;o.min=0;o.fix=1;o.w={belt:c-300,stone:c-34,look:c,mirror:c+6,probe:c,splash:c-14,sun:c}}
   else{const h=1-ss(6,24,S.v);o.s=s-205+creep*46+n1*12;o.x=74-creep*22+n2*8;o.y=46-creep*9+n3*3;o.ts=s+62;o.tx=-14;o.ty=13;o.fov=46;o.near=.15;o.far=420;o.sub=s-60;o.min=9;o.w={belt:s-330,stone:s-30,look:s-20,mirror:s-70,probe:s-26,splash:s-150,sun:s-70}}
   return o}
  // the station this train is at or coming to

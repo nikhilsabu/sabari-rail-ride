@@ -3,6 +3,7 @@
 import {STATIONS,clamp,mix,ss} from './route.js';
 import {MARK} from './stops.js';
 import {layout} from './plans.js';
+import {spot,cap,lane,isAC} from './seats.js';
 const PH=.86,F=1.27,DZ=10.7,PI=Math.PI,EYE=1.60,$=i=>document.getElementById(i);
 const ang=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export class Walker{
@@ -19,29 +20,29 @@ export class Walker{
   if(x<-11.1&&x>-11.95&&L.vp.some(q=>Math.abs(d-q)<.42))return false;           // veranda posts
   return L.O.every(([a,b,h,w])=>Math.abs(d-a)>h+.26||Math.abs(x-b)>w+.26)}
  doorAt(d){for(let c=1;c<7;c++)for(const e of[-1,1]){const q=MARK-this.train.cons[c].c-e*DZ;if(Math.abs(d-q)<.24)return[c,e,q]}return null}
- freeIn(x,z){const a=Math.abs(z),open=this.stops.doors>.8&&this.stops.standing;if(a>11.25)return false;if(x<-1.22)return open&&Math.abs(a-DZ)<.24;if(a>9.42)return x<1.22;return Math.abs(x)<(a>9.0?.17:.15)}
+ freeIn(x,z){const a=Math.abs(z),open=this.stops.doors>.8&&this.stops.standing;if(a>11.25)return false;if(x<-1.22)return open&&Math.abs(a-DZ)<.24;if(a>9.42)return x<1.22;return Math.abs(x-lane(this.coach))<(a>9.0?.17:.15)}
  // ---- entering and leaving the mode
  async begin(ready){await ready();this.on=true;this.seat=null;document.body.classList.add('walk');this.off=0;const st=this.stops;if(st.standing&&st.doors>.5&&!this.folk.done){this.outside(st.i,3.4,-4.6,PI/2)}else this.aisle(this.coach,2.6,PI)}
  end(){this.on=false;this.trade?.close();this.leaveSeat();document.body.classList.remove('walk','full');this.keys.clear();this.pad=[0,0];document.exitPointerLock?.()}
  outside(i,d,x,th){this.inside=false;this.i=i;this.d=d;this.x=x;this.th=th;this.ph=-.02;this.y=PH+EYE;this.leaveSeat();for(let k=0;k<40&&!this.freeOut(this.d,this.x);k++)this.d+=.4}
- aisle(c,z,th=PI){this.leaveSeat();this.inside=true;this.enter(c);this.x=0;this.z=z;this.th=th;this.ph=-.03;this.y=F+EYE}
+ aisle(c,z,th=PI){this.leaveSeat();this.inside=true;this.enter(c);this.x=lane(c,z);this.z=z;this.th=th;this.ph=-.03;this.y=F+EYE}
  enter(c){this.coach=c;this.folk.visit(c);this.onCoach&&this.onCoach(c)}
  // put straight into a window seat, after a jump or a missed train
  board(){this.aisle(this.coach,2.6);const s=this.pickSeat(1)??this.pickSeat(0);if(s!==null)this.sit(s)}
  leaveSeat(){this.trade?.shop&&this.trade.close();this.seat=null;this.bench=null;this.folk.kept=null}
  taken(s){return this.folk.on.some(p=>p.coach===this.coach&&p.seat===s)||[...this.folk.sets.values()].some(T=>T.P.some(p=>p.coach===this.coach&&p.seat===s&&p.state!=='gone'))}
- pickSeat(win){for(let r=10;r<20;r++)for(const s of win?[r*4+3,r*4]:[r*4+2,r*4+1])if(!this.taken(s))return s;return null}
- sit(s){const [x,z]=this.folk.spot(s);this.seat=s;this.folk.kept=[this.coach,s];this.sx=x;this.sz=z;this.want=Math.sign(x)*(PI/2+(Math.abs(x)>1?.42:.62));this.turn=1}
+ pickSeat(win){const n=cap(this.coach);for(let q=0;q<n;q++){const s=(q+(n>>1))%n;if(Math.abs(spot(s,this.coach)[0])>1===!!win&&!this.taken(s))return s}return null}
+ sit(s){const [x,z,w]=spot(s,this.coach);this.sw=w;this.seat=s;this.folk.kept=[this.coach,s];this.sx=x;this.sz=z;this.want=Math.sign(x)*(PI/2+w*(Math.abs(x)>1?.42:.62));this.turn=1}
  // ---- looking and acting
  look(dx,dy){this.th+=dx*.0032;this.ph=clamp(this.ph-dy*.0028,-1.15,1.0);this.turn=0}
  find(){const cs=Math.cos(this.th),sn=Math.sin(this.th),st=this.stops,sel=this.trade?.reach(this);if(sel)return{t:sel.keeper?'Buy at the tea stall':sel.seller==='tea'?'Buy from the tea seller':'Buy from the snack seller',f:()=>this.trade.open(sel)};if(this.seat!==null||this.bench)return{t:'Stand up',f:()=>this.stand()};
   if(this.inside){const e=Math.sign(this.z),a=Math.abs(this.z);
    if(a>10.2&&-cs*e>.55){const n=this.coach+(e>0?1:-1),C=this.train.cons[n];if(C&&!C.loco)return{t:'Go to coach '+C.code,f:()=>this.next(n,e)}}
-   if(a<9.0){let b=null,m=1e9;for(let s=0;s<80;s++){const [x,z]=this.folk.spot(s),u=x-this.x,w=z+.1-this.z,l=Math.hypot(u,w);if(l>1.55)continue;const k=(u*sn-w*cs)/l;if(k<.35)continue;const q=l*(1.6-k)+(Math.abs(x)>1?-.75:0);if(q<m&&!this.taken(s)){m=q;b=s}}if(b!==null)return{t:Math.abs(this.folk.spot(b)[0])>1?'Sit by the window':'Sit down',f:()=>this.sit(b)}}
+   if(a<9.0){let b=null,m=1e9;const far=isAC(this.coach)?2.15:1.55;for(let s=0;s<cap(this.coach);s++){const [x,z,f]=spot(s,this.coach),u=x-this.x,w=z+.1*f-this.z,l=Math.hypot(u,w);if(l>far)continue;const k=(u*sn-w*cs)/l;if(k<.35)continue;const q=l*(1.6-k)+(Math.abs(x)>1?-.75:0);if(q<m&&!this.taken(s)){m=q;b=s}}if(b!==null)return{t:Math.abs(spot(b,this.coach)[0])>1?'Sit by the window':'Sit down',f:()=>this.sit(b)}}
    return null}
   for(const [d,x,h]of this.L().bench)if(Math.hypot(d-this.d,x-this.x)<1.25&&!this.folk.sitting(this.i,d,x))return{t:'Sit on the bench',f:()=>{this.bench=[d,x,h];this.want=PI/2;this.turn=1}};
   return null}
- stand(){this.turn=0;if(this.bench){const [d,x]=this.bench;this.bench=null;for(let k=0;k<30;k++){const a=x+.55+k*.05;if(this.freeOut(d,a)){this.d=d;this.x=a;return}}this.x=-4.6;return}const z=clamp(this.sz+.30,-8.7,8.7);this.leaveSeat();this.x=Math.sign(this.sx)*.12;this.z=z}
+ stand(){this.turn=0;if(this.bench){const [d,x]=this.bench;this.bench=null;for(let k=0;k<30;k++){const a=x+.55+k*.05;if(this.freeOut(d,a)){this.d=d;this.x=a;return}}this.x=-4.6;return}const z=clamp(this.sz+.30*(this.sw||1),-8.7,8.7);this.leaveSeat();this.x=lane(this.coach)+Math.sign(this.sx-lane(this.coach))*.12;this.z=z}
  async next(n,e){if(this.busy)return;this.busy=1;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,420));this.enter(n);this.x=0;this.z=-e*10.6;$('fade').classList.remove('on');this.busy=0}
  use(){if(this.act&&!this.busy)this.act.f()}
  // ---- one step
@@ -55,7 +56,7 @@ export class Walker{
      const x0=this.x,z0=this.z;if(this.freeIn(x,z)){this.x=x;this.z=z}else if(this.freeIn(this.x,z))this.z=z;else if(this.freeIn(x,this.z))this.x=x;
      // ease into the aisle or the doorway when you are nearly lined up
      const m=Math.abs(this.z),q=1-Math.abs(this.z-z0)/Math.max(Math.abs(a),1e-6),u=1-Math.abs(this.x-x0)/Math.max(Math.abs(b),1e-6);
-     if(q>.5&&Math.abs(a)>.004&&m>=9.3&&Math.sign(a)===Math.sign(this.z)&&m<10.4)this.x-=Math.sign(this.x)*Math.min(Math.abs(this.x),Math.abs(a)*.9);
+     if(q>.5&&Math.abs(a)>.004&&m>=9.3&&Math.sign(a)===Math.sign(this.z)&&m<10.4){const g=lane(this.coach)-this.x;this.x+=Math.sign(g)*Math.min(Math.abs(g),Math.abs(a)*.9)}
      else if(u>.5&&b<-.004&&this.x<-.9&&Math.abs(m-DZ)<.75&&st.doors>.8&&st.standing){const g=Math.sign(this.z)*DZ-this.z;this.z+=Math.sign(g)*Math.min(Math.abs(g),Math.abs(b)*.9)}
      went+=Math.hypot(this.x-x0,this.z-z0);
      if(this.x<-1.74&&st.standing){this.inside=false;this.i=st.i;this.d=MARK-this.C-this.z}}
@@ -69,7 +70,7 @@ export class Walker{
    if(this.x>-3.05&&!this.freeOut(this.d,this.x))this.x-=dt*1.6}
   this.v+=(went/Math.max(dt,1e-3)-this.v)*Math.min(1,dt*8);this.bob+=went*4.3;
   const floor=this.inside?F:this.x>-2.2?mix(PH,F,ss(-2.2,-1.6,this.x)):PH,h=this.seat!==null?1.29:this.bench?1.18:EYE+(this.calm?0:Math.sin(this.bob)*.016*clamp(this.v));this.y+=(floor+h-this.y)*Math.min(1,dt*9);
-  if(this.seat!==null){this.x+=(this.sx*(Math.abs(this.sx)>1?.97:1)-this.x)*Math.min(1,dt*5);this.z+=(this.sz+.06-this.z)*Math.min(1,dt*5)}
+  if(this.seat!==null){this.x+=(this.sx*(Math.abs(this.sx)>1?.97:1)-this.x)*Math.min(1,dt*5);this.z+=(this.sz+.06*(this.sw||1)-this.z)*Math.min(1,dt*5)}
   if(this.bench){this.d+=(this.bench[0]-this.d)*Math.min(1,dt*5);this.x+=(this.bench[1]+.1-this.x)*Math.min(1,dt*5)}
   this.act=this.find()}
  // left behind: the train has gone and you are still on the platform

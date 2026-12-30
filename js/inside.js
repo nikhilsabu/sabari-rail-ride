@@ -6,19 +6,21 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {U,canvas,tex} from './mat.js';
 import {rng} from './route.js';
-const V=(x,y,z)=>new THREE.Vector3(x,y,z),F=1.27,PZ=1.795,E=9.2,L2=11.62,WY0=2.03,WY1=2.86,AISLE=.33;
-const PAINT=0,VINYL=1,FLOOR=2,METAL=3,CEIL=4,TUBE=5,BULB=6,WOOD=7;
+import {isAC} from './seats.js';
+import {buildAC} from './acoach.js';
+export const V=(x,y,z)=>new THREE.Vector3(x,y,z),F=1.27,E=9.2,L2=11.62,WY0=2.03,WY1=2.86;const PZ=1.795,AISLE=.33;
+const PAINT=0,VINYL=1,FLOOR=2,METAL=3,CEIL=4,TUBE=5,BULB=6,WOOD=7;export const KIND={PAINT,VINYL,FLOOR,METAL,CEIL,TUBE,BULB,WOOD};
 // one part: geometry + colour + [roughness, kind]
-const part=(g,col,ro,kind)=>{g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);const n=g.attributes.position.count,c=new THREE.Color(col),C=new Float32Array(n*3),K=new Float32Array(n*2);for(let i=0;i<n;i++){C.set([c.r,c.g,c.b],i*3);K.set([ro,kind],i*2)}g.setAttribute('tint',new THREE.BufferAttribute(C,3));g.setAttribute('sort',new THREE.BufferAttribute(K,2));return g};
-const box=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z);
-const rod=(a,b,r,n=10)=>{const d=V().subVectors(b,a),g=new THREE.CylinderGeometry(r,r,d.length(),n,1,true);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()));const m=a.clone().add(b).multiplyScalar(.5);return g.translate(m.x,m.y,m.z)};
-const tube=(pts,r,s=20,n=10)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',.25),s,r,n);
+export const part=(g,col,ro,kind)=>{g=g.index?g.toNonIndexed():g;for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);const n=g.attributes.position.count,c=new THREE.Color(col),C=new Float32Array(n*3),K=new Float32Array(n*2);for(let i=0;i<n;i++){C.set([c.r,c.g,c.b],i*3);K.set([ro,kind],i*2)}g.setAttribute('tint',new THREE.BufferAttribute(C,3));g.setAttribute('sort',new THREE.BufferAttribute(K,2));return g};
+export const box=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z);
+export const rod=(a,b,r,n=10)=>{const d=V().subVectors(b,a),g=new THREE.CylinderGeometry(r,r,d.length(),n,1,true);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()));const m=a.clone().add(b).multiplyScalar(.5);return g.translate(m.x,m.y,m.z)};
+export const tube=(pts,r,s=20,n=10)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',.25),s,r,n);
 
 // inner lining, a little inside the outer body shell
-const PR=new THREE.CatmullRomCurve3([[1.54,F],[1.555,1.6],[1.56,WY0],[1.56,2.6],[1.545,WY1],[1.51,3.12],[1.44,3.34],[1.30,3.52],[1.05,3.67],[.72,3.77],[.36,3.83],[0,3.85]].map(p=>V(p[0],p[1],0)),false,'centripetal').getSpacedPoints(44).map(p=>[p.x,p.y]);PR[0]=[1.54,F];PR[44]=[0,3.85];
-const xAt=y=>{for(let i=0;i<PR.length-1;i++)if(y<=PR[i+1][1]){const t=(y-PR[i][1])/(PR[i+1][1]-PR[i][1]);return PR[i][0]+(PR[i+1][0]-PR[i][0])*t}return 0},yAt=x=>{for(let i=PR.length-1;i>20;i--)if(x<=PR[i-1][0]){const t=(x-PR[i][0])/(PR[i-1][0]-PR[i][0]);return PR[i][1]+(PR[i-1][1]-PR[i][1])*t}return 3.1};
+export const PR=new THREE.CatmullRomCurve3([[1.54,F],[1.555,1.6],[1.56,WY0],[1.56,2.6],[1.545,WY1],[1.51,3.12],[1.44,3.34],[1.30,3.52],[1.05,3.67],[.72,3.77],[.36,3.83],[0,3.85]].map(p=>V(p[0],p[1],0)),false,'centripetal').getSpacedPoints(44).map(p=>[p.x,p.y]);PR[0]=[1.54,F];PR[44]=[0,3.85];
+export const xAt=y=>{for(let i=0;i<PR.length-1;i++)if(y<=PR[i+1][1]){const t=(y-PR[i][1])/(PR[i+1][1]-PR[i][1]);return PR[i][0]+(PR[i+1][0]-PR[i][0])*t}return 0},yAt=x=>{for(let i=PR.length-1;i>20;i--)if(x<=PR[i-1][0]){const t=(x-PR[i][0])/(PR[i-1][0]-PR[i][0]);return PR[i][1]+(PR[i-1][1]-PR[i][1])*t}return 3.1};
 // a strip of lining between heights y0..y1 and z0..z1 on side s
-function strip(s,y0,y1,z0,z1){const ys=[y0,...PR.map(p=>p[1]).filter(y=>y>y0+.001&&y<y1-.001),y1],P=[],N=[];
+export function strip(s,y0,y1,z0,z1){const ys=[y0,...PR.map(p=>p[1]).filter(y=>y>y0+.001&&y<y1-.001),y1],P=[],N=[];
  for(let i=0;i<ys.length-1;i++){const a=[y0>=3.84?0:xAt(ys[i]),ys[i]],b=[ys[i+1]>=3.85?0:xAt(ys[i+1]),ys[i+1]],q=[[a,z0],[b,z0],[b,z1],[a,z0],[b,z1],[a,z1]],nn=k=>{const y=k[1],h=.05,x0=xAt(Math.max(F,y-h)),x1=y+h>=3.85?0:xAt(y+h),n=V(-(Math.min(y+h,3.85)-Math.max(F,y-h)),x1-x0,0).normalize();return y>=3.83?V(0,-1,0):n};
   for(const [k,z]of s>0?q:[q[0],q[2],q[1],q[3],q[5],q[4]]){P.push(s*k[0],k[1],z);const n=nn(k);N.push(s*n.x,n.y,0)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g}
@@ -29,7 +31,11 @@ float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return n2(p)*.5+n2(p*2.1+7.)*.27+n2(p*4.3+3.)*.15+n2(p*9.1)*.08;}
 // how much of a window opening is clear at height y and length z
-float hole(float y,float z,float soft){float q=mod(z+8.75,${PZ.toFixed(3)});float w=smoothstep(-soft,soft,q-.02)*smoothstep(-soft,soft,1.28-q)*smoothstep(-soft,soft,y-${WY0.toFixed(2)})*smoothstep(-soft,soft,${WY1.toFixed(2)}-y)*step(abs(z),8.8);
+float hole(float y,float z,float soft){
+#ifdef AC
+ float qa=mod(z+8.70,1.98);return smoothstep(-soft,soft,qa)*smoothstep(-soft,soft,1.42-qa)*smoothstep(-soft,soft,y-2.03)*smoothstep(-soft,soft,2.86-y)*step(abs(z),8.8);
+#endif
+ float q=mod(z+8.75,${PZ.toFixed(3)});float w=smoothstep(-soft,soft,q-.02)*smoothstep(-soft,soft,1.28-q)*smoothstep(-soft,soft,y-${WY0.toFixed(2)})*smoothstep(-soft,soft,${WY1.toFixed(2)}-y)*step(abs(z),8.8);
  float b=1.;for(int k=0;k<5;k++)b*=1.-.9*smoothstep(.012+soft,.004,abs(y-(${(WY0+.12).toFixed(2)}+float(k)*.148)));return w*b;}`;
 const VS=`attribute vec3 tint;attribute vec2 sort;varying vec3 vP,vN,vC,vW;varying vec2 vS;
 #ifdef SPIN
@@ -47,7 +53,14 @@ const FS=`varying vec3 vP,vN,vC,vW;varying vec2 vS;${GLSL}
 #ifdef PLATE
 uniform sampler2D tP;
 #endif
-void main(){vec3 p=vP,n=normalize(vN);if(uOpen>0.&&p.x<-1.40&&p.y>1.285&&p.y<3.19&&abs(abs(p.z)-10.7)<.405)discard;vec3 eye=(uBack*vec4(cameraPosition,1.)).xyz,v=normalize(eye-p);if(dot(n,v)<0.)n=-n;float D=distance(eye,p);
+#ifdef AC
+#define AXV AC
+#define SKYK .44
+#else
+#define AXV 0.
+#define SKYK .62
+#endif
+void main(){vec3 p=vP,n=normalize(vN);float ax=abs(p.x-AXV);if(uOpen>0.&&p.x<-1.40&&p.y>1.285&&p.y<3.19&&abs(abs(p.z)-10.7)<.405)discard;vec3 eye=(uBack*vec4(cameraPosition,1.)).xyz,v=normalize(eye-p);if(dot(n,v)<0.)n=-n;float D=distance(eye,p);
  int kind=int(vS.y+.5);float ro=vS.x;vec3 c=vC;float met=0.,ao=1.,fine=smoothstep(9.,1.5,D);
  vec2 q=abs(n.y)>.7?p.xz:abs(n.x)>.7?p.zy:p.xy;
  if(kind==${TUBE}){gl_FragColor=vec4(uTube*c*2.3/uExp,.12);return;}
@@ -58,38 +71,47 @@ void main(){vec3 p=vP,n=normalize(vN);if(uOpen>0.&&p.x<-1.40&&p.y>1.285&&p.y<3.1
  else if(kind==${CEIL}){float st=fb(vec2(p.x*3.,p.z*.9));c*=.66+.55*st;c=mix(c,c*vec3(.62,.60,.58),smoothstep(.45,.75,fb(p.xz*1.3+40.))*.6);
   float js=abs(mod(p.z+.45,.9)-.45);c*=1.-.42*smoothstep(.012,.003,js);vec2 rv=vec2(mod(p.x+.06,.12)-.06,js-.035);c*=1.-.35*smoothstep(.0065,.0035,length(rv))*fine;n=normalize(n+vec3(n2(p.xz*5.)-.5,0.,n2(p.xz*5.+4.)-.5)*.07);}
  else if(kind==${VINYL}){float wr=fb(q*vec2(5.,11.)+floor(p.z/.45)*3.1);c*=.88+.22*big;c=mix(c,c*1.4+.02,smoothstep(.60,.80,mid)*.18);float e=.012;float a0=fb(q*7.+floor(p.z*1.1)*5.),ax=fb((q+vec2(e,0.))*7.+floor(p.z*1.1)*5.),ay=fb((q+vec2(0.,e))*7.+floor(p.z*1.1)*5.);vec3 g=abs(n.y)>.7?vec3(a0-ax,0.,a0-ay):vec3(a0-ax,a0-ay,0.);n=normalize(n+g*1.05);n=normalize(n+vec3(grit-.5,n2(q*210.+9.)-.5,0.)*.05*fine);ro=clamp(ro+.22*(wr-.5),.16,.7);}
- else if(kind==${FLOOR}){float sp=n2(p.xz*150.);c*=.75+.45*big;c=mix(c,vec3(.42,.47,.50),smoothstep(.80,.88,sp)*.55*fine);c=mix(c,vec3(.03),smoothstep(.16,.10,sp)*.5*fine);c=mix(c,c*1.35+.012,smoothstep(.26,.0,abs(p.x))*.5*fb(p.xz*vec2(5.,1.2)));ro=mix(ro,.32,smoothstep(.45,.75,fb(p.xz*2.3))*.7);}
+ else if(kind==${FLOOR}){float sp=n2(p.xz*150.);c*=.75+.45*big;c=mix(c,vec3(.42,.47,.50),smoothstep(.80,.88,sp)*.55*fine);c=mix(c,vec3(.03),smoothstep(.16,.10,sp)*.5*fine);c=mix(c,c*1.35+.012,smoothstep(.26,.0,ax)*.5*fb(p.xz*vec2(5.,1.2)));ro=mix(ro,.32,smoothstep(.45,.75,fb(p.xz*2.3))*.7);}
  else if(kind==${METAL}){met=.8;c*=.85+.35*mid;ro+=.2*(mid-.4);}
  else if(kind==${WOOD}){c*=.80+.3*big;c*=.93+.12*n2(q*vec2(3.,46.));}
 #ifdef PLATE
  c=texture2D(tP,vS).rgb;kind=${PAINT};ro=.45;
 #endif
  // ---- tight places get less light: under and between the benches, corners, behind the racks
- float f=p.y-${F.toFixed(2)},in1=smoothstep(${AISLE.toFixed(2)}-.06,${AISLE.toFixed(2)}+.22,abs(p.x))*step(abs(p.z),9.1);ao*=mix(1.,mix(.13,1.,smoothstep(.0,.98,f)),in1);ao*=mix(1.,.72,smoothstep(.35,.0,f)*(1.-in1));ao*=.62+.38*smoothstep(0.,.16,1.56-abs(p.x)+step(2.95,p.y));
+ float f=p.y-${F.toFixed(2)},in1=smoothstep(${AISLE.toFixed(2)}-.06,${AISLE.toFixed(2)}+.22,ax)*step(abs(p.z),9.1);ao*=mix(1.,mix(.13,1.,smoothstep(.0,.98,f)),in1);ao*=mix(1.,.72,smoothstep(.35,.0,f)*(1.-in1));ao*=.62+.38*smoothstep(0.,.16,1.56-abs(p.x)+step(2.95,p.y));
  // ---- tube lights: the nearest four fittings on each side
  vec3 dif=vec3(0.),spe=vec3(0.);float a2=max(ro*ro,.012);a2*=a2;vec3 f0=mix(vec3(.045),c,met);float room=smoothstep(9.45,9.1,abs(p.z));
  float zc=(floor(p.z/${PZ.toFixed(3)})+.5)*${PZ.toFixed(3)};vec3 r=reflect(-v,n);
  for(int s=0;s<2;s++)for(int k=-2;k<=2;k++){float z=zc+float(k)*${PZ.toFixed(3)};if(abs(z)>8.4)continue;vec3 lp=vec3(s==0?1.02:-1.02,3.575,z);
   vec3 a=lp;a.z+=clamp(p.z-z,-.30,.30);vec3 l=a-p;float d2=dot(l,l),d=sqrt(d2);l/=d;float nl=max(dot(n,l)*.86+.14,0.);
-  float sh=1.;if(p.y<2.98&&a.y>3.0){float t=(3.0-p.y)/(a.y-p.y);vec3 h=p+(a-p)*t;float hx=abs(h.x),sf=.006+.020*t*d;if(hx>1.02&&hx<1.52&&h.x*p.x>0.){for(int i=0;i<6;i++)sh*=1.-.80*smoothstep(sf+.016,.004,abs(hx-(1.08+float(i)*.075)));}}
+  float sh=1.;if(p.y<2.98&&a.y>3.0){float t=(3.0-p.y)/(a.y-p.y);vec3 h=p+(a-p)*t;float hx=abs(h.x),sf=.006+.020*t*d;
+#ifndef AC
+  if(hx>1.02&&hx<1.52&&h.x*p.x>0.)
+#else
+  if(false)
+#endif
+  {for(int i=0;i<6;i++)sh*=1.-.80*smoothstep(sf+.016,.004,abs(hx-(1.08+float(i)*.075)));}}
   float e=sh/(d2+.10);dif+=vec3(nl*e*(l.y>-.02?1.:.35));
   // highlight from the lit length of the tube
   vec3 b=lp;b.z+=clamp(p.z+r.z*d-z,-.30,.30);vec3 m=normalize(b-p),hh=normalize(m+v);float nh=max(dot(n,hh),0.),gg=a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.));vec3 fr=f0+(1.-f0)*pow(1.-max(dot(m,hh),0.),5.);spe+=fr*min(gg,26.)*max(dot(n,m),0.)*e*.10;}
- dif*=.30;vec3 lit=uTube*(dif+.16)*mix(.30,1.,room);spe*=uTube*room;
+ dif*=.30;
+#ifdef AC
+ dif*=mix(1.,.62,smoothstep(2.98,2.86,p.y)*smoothstep(.32,.6,ax)*room);
+#endif
+ vec3 lit=uTube*(dif+.16)*mix(.30,1.,room);spe*=uTube*room;
  // warm bulb in each vestibule
- {vec3 lp=vec3(0.,3.5,sign(p.z)*10.5),l=lp-p;float d2=dot(l,l);float seen=max(1.-room,smoothstep(.42,.25,abs(p.x+(0.-p.x)*0.))*smoothstep(3.4,.4,9.2-abs(p.z))*step(p.y,3.2));lit+=mix(uWarm,vec3(uWarm.r)*vec3(1.,.82,.62),1.-room)*max(dot(n,normalize(l))*.8+.2,0.)*seen/(d2+.55)*mix(1.1,2.3,1.-room);}
+ {vec3 lp=vec3(0.,3.5,sign(p.z)*10.5),l=lp-p;float d2=dot(l,l);float seen=max(1.-room,smoothstep(.42,.25,ax)*smoothstep(3.4,.4,9.2-abs(p.z))*step(p.y,3.2));lit+=mix(uWarm,vec3(uWarm.r)*vec3(1.,.82,.62),1.-room)*max(dot(n,normalize(l))*.8+.2,0.)*seen/(d2+.55)*mix(1.1,2.3,1.-room);}
  // ---- sky light from both rows of windows, and the sun where it can reach through a window
- for(int s=0;s<2;s++){float sd=s==0?1.:-1.;vec3 l=vec3(sd*1.58,2.45,p.z)-p;float d=length(l);l/=max(d,.05);lit+=uSky*max(dot(n,l)*.8+.2,0.)*.62/(.35+d*d*.9)*room*(.7+.3*sin((p.z+8.75)*3.5));}
+ for(int s=0;s<2;s++){float sd=s==0?1.:-1.;vec3 l=vec3(sd*1.58,2.45,p.z)-p;float d=length(l);l/=max(d,.05);lit+=uSky*max(dot(n,l)*.8+.2,0.)*SKYK/(.35+d*d*.9)*room*(.7+.3*sin((p.z+8.75)*3.5));}
  if(uSunC.r+uSunC.g>0.02){float sx=sign(uSunL.x);float t=(sx*1.60-p.x)/uSunL.x;vec3 h=p+uSunL*t;if(t>0.&&uSunL.y>0.){float w=hole(h.y,h.z,.004+.010*t);
    float leaf=smoothstep(.40,.62,fb(vec2(h.z*.55+uMove*.21+uSunL.z*3.,h.y*.8)));w*=mix(.12,1.,leaf);lit+=uSunC*max(dot(n,uSunL),0.)*w;vec3 hh=normalize(uSunL+v);float nh=max(dot(n,hh),0.);spe+=uSunC*f0*min(a2/(3.1416*pow(nh*nh*(a2-1.)+1.,2.)),20.)*w*max(dot(n,uSunL),0.)*.8;}}
  // room colour picked up in metal and glossy vinyl
  float up=r.y*.5+.5;vec3 env=(uTube*mix(vec3(.045,.055,.065),vec3(.26,.27,.28),up)*mix(.15,1.,room)+uSky*.25*smoothstep(.35,.9,abs(r.x))*room);float fre=pow(1.-max(dot(n,v),0.),5.);spe+=env*(f0+(1.-f0)*fre*(1.-ro)*.8)*(1.-ro*.65);
  vec3 o=c*(1.-met)*lit*ao+spe*mix(ao,1.,.25);gl_FragColor=vec4(max(o,0.)/uExp,1.);}`;
 
-export function buildInside(train,index){
- let car=train.cars[index];const r=rng(515),root=new THREE.Group();root.matrixAutoUpdate=false;root.visible=false;
- const u={uBack:{value:new THREE.Matrix4()},uTube:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uSunL:{value:V(0,1,0)},uSunC:{value:new THREE.Color()},uWarm:{value:new THREE.Color(1.,.52,.2)},uTime:{value:0},uMove:{value:0},uExp:{value:1},uOpen:U.uDoor};
- const mk=(defines,extra={})=>new THREE.ShaderMaterial({uniforms:{...u,...extra},defines,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide}),mat=mk({}),spin=mk({SPIN:1});
+function buildSL(train,index,u,mk0){
+ const r=rng(515),root=new THREE.Group();root.matrixAutoUpdate=false;root.visible=false;
+ const mk=mk0,mat=mk({}),spin=mk({SPIN:1});
  const add=(m,static_)=>{m.frustumCulled=false;m.matrixAutoUpdate=false;root.add(m);return m};
  const BLUE='#86b4d2',FRAME='#5f8ba6',CREAM='#c9c7b0',GREY='#b7bbbc',SEAT='#447089',STEEL='#c9ccd0',DARK='#1b2024',S=[],both=f=>[-1,1].forEach(f);
  const put=(g,c,ro,k)=>S.push(part(g,c,ro,k));
@@ -146,13 +168,28 @@ export function buildInside(train,index){
  {const [c,g]=canvas(1024,512),P=[],N=[],Uv=[];g.fillStyle='#d8dcd8';g.fillRect(0,0,1024,512);g.textAlign='center';g.textBaseline='middle';for(let k=0;k<20;k++){const x=(k%5)*204.8,y=(k/5|0)*128;g.strokeStyle='#38454c';g.lineWidth=4;g.strokeRect(x+8,y+8,188,112);g.fillStyle='#1b2226';g.font='600 62px "Anek Latin",Arial,sans-serif';g.fillText(`${k*4+1}  ${k*4+2}`,x+102,y+68)}
   let k=0;both(s=>{for(let i=0;i<10;i++,k++){const z=wz(i)+.65,x=s*1.532,y=WY1+.13,w=.11,h=.034,u0=(k%5)/5,v0=1-((k/5|0)+1)/4,q=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];for(const [a,b]of q){P.push(x-s*b*.004,y+b*h,z+a*w);N.push(-s,0,0);Uv.push(u0+(s>0?a*.5+.5:.5-a*.5)/5,v0+(b*.5+.5)/4)}}});
   const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('sort',new THREE.Float32BufferAttribute(Uv,2));G.setAttribute('tint',new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1),3));add(new THREE.Mesh(G,mk({PLATE:1},{tP:{value:tex(c,{rep:0})}})))}
- // ---- the red safety plate and the coach plate over each way through
- const [pc,pg]=canvas(1024,512),pt=tex(pc,{rep:0}),plate=i=>{pg.textAlign='center';pg.textBaseline='middle';pg.fillStyle='#a8201c';pg.fillRect(0,0,1024,256);pg.fillStyle='#fff';pg.font='700 66px "Anek Malayalam",sans-serif';pg.fillText('അപായച്ചങ്ങല',512,72);pg.font='700 58px "Anek Latin",Arial,sans-serif';pg.fillText('EMERGENCY: PULL CHAIN TO STOP',512,184,980);pg.fillStyle='#ece9da';pg.fillRect(0,256,1024,256);pg.strokeStyle='#5c1720';pg.lineWidth=14;pg.strokeRect(14,270,996,228);pg.fillStyle='#5c1720';pg.font='700 150px "Anek Latin",Arial,sans-serif';pg.fillText('COACH '+(train.cons[i]?.code||''),512,392,940);pt.needsUpdate=true};plate(index);
- {const P=[],N=[],Uv=[];both(e=>{for(const [x,w,h,y,v]of[[.78,.27,.0675,3.11,.5],[-.86,.205,.0675,3.10,0]])for(const [a,b]of[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){P.push(x+a*w,y+b*h,e*E-e*.042);N.push(0,0,-e);Uv.push(.5-a*.5*e,v+(b*.5+.5)*.5)}});const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('sort',new THREE.Float32BufferAttribute(Uv,2));G.setAttribute('tint',new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1),3));add(new THREE.Mesh(G,mk({PLATE:1},{tP:{value:pt}})))}
- const outside=[],hideable=()=>{outside.length=0;car.traverse(o=>{if(o.isMesh)outside.push(o)})};hideable();let shown=false;
+ const sg=signs(train,index,mk,{},[[.78,.27,.0675,3.11,.5],[-.86,.205,.0675,3.10,0]]);add(sg.mesh);return{root,plate:sg.plate}}
+
+// ---- the red safety plate and the coach plate over each way through
+export function signs(train,index,mk,def,list){const [pc,pg]=canvas(1024,512),pt=tex(pc,{rep:0}),plate=i=>{pg.textAlign='center';pg.textBaseline='middle';pg.fillStyle='#a8201c';pg.fillRect(0,0,1024,256);pg.fillStyle='#fff';pg.font='700 66px "Anek Malayalam",sans-serif';pg.fillText('അപായച്ചങ്ങല',512,72);pg.font='700 58px "Anek Latin",Arial,sans-serif';pg.fillText('EMERGENCY: PULL CHAIN TO STOP',512,184,980);pg.fillStyle='#ece9da';pg.fillRect(0,256,1024,256);pg.strokeStyle='#5c1720';pg.lineWidth=14;pg.strokeRect(14,270,996,228);pg.fillStyle='#5c1720';pg.font='700 150px "Anek Latin",Arial,sans-serif';pg.fillText('COACH '+(train.cons[i]?.code||''),512,392,940);pt.needsUpdate=true};plate(index);
+ const P=[],N=[],Uv=[];for(const e of[-1,1])for(const [x,w,h,y,v]of list)for(const [a,b]of QUAD){P.push(x+a*w,y+b*h,e*E-e*.042);N.push(0,0,-e);Uv.push(.5-a*.5*e,v+(b*.5+.5)*.5)}
+ return{mesh:new THREE.Mesh(plateG(P,N,Uv),mk({...def,PLATE:1},{tP:{value:pt}})),plate}}
+const QUAD=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+const plateG=(P,N,Uv)=>{const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('sort',new THREE.Float32BufferAttribute(Uv,2));G.setAttribute('tint',new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1),3));return G};
+// small number plates facing the aisle: [x, y, z, which way they look, text]
+export function plates(L,mk,def){const n=5,m=Math.ceil(L.length/n),[c,g]=canvas(1024,64*m),P=[],N=[],Uv=[];g.fillStyle='#e4e6e0';g.fillRect(0,0,1024,64*m);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#1b2226';g.font='700 40px "Anek Latin",Arial,sans-serif';
+ L.forEach(([x,y,z,s,t],i)=>{const u=i%n/n,v=1-((i/n|0)+1)/m;g.fillText(t,(i%n+.5)*1024/n,((i/n|0)+.54)*64);for(const [a,b]of QUAD){P.push(x,y+b*.03,z+a*.095);N.push(s,0,0);Uv.push(u+(s<0?a*.5+.5:.5-a*.5)/n,v+(b*.5+.5)/m)}});return new THREE.Mesh(plateG(P,N,Uv),mk({...def,PLATE:1},{tP:{value:tex(c,{rep:0})}}))}
+
+// ---- one interior on show at a time, moved to whichever coach is being visited
+export function buildInside(train,index){let car=train.cars[index],shown=false;const root=new THREE.Group(),kinds={};
+ const u={uBack:{value:new THREE.Matrix4()},uTube:{value:new THREE.Color(1,1,1)},uSky:{value:new THREE.Color()},uSunL:{value:V(0,1,0)},uSunC:{value:new THREE.Color()},uWarm:{value:new THREE.Color(1.,.52,.2)},uTime:{value:0},uMove:{value:0},uExp:{value:1},uOpen:U.uDoor};
+ const mk=(defines,extra={})=>new THREE.ShaderMaterial({uniforms:{...u,...extra},defines,vertexShader:VS,fragmentShader:FS,side:THREE.DoubleSide});
+ const kind=i=>isAC(i)?i:'sl',get=i=>{const k=kind(i);if(!kinds[k]){kinds[k]=k==='sl'?buildSL(train,i,u,mk):buildAC(train,i,mk,640+i);root.add(kinds[k].root)}return kinds[k]};let now=get(index);
+ const outside=[],hideable=()=>{outside.length=0;car.traverse(o=>{if(o.isMesh)outside.push(o)})};hideable();
  return{root,get car(){return car},u,index,
-  // the same interior serves whichever coach is being visited
-  use(i){if(train.cars[i]===car)return;const v=shown;this.show(false);car=train.cars[i];this.index=i;plate(i);hideable();this.show(v)},
-  show(v){if(v===shown)return;shown=v;root.visible=v;for(const o of outside)v?o.layers.disable(0):o.layers.enable(0)},
-  update(t,s,exposure,night){if(!shown)return;root.matrix.copy(car.matrix);root.matrixWorldNeedsUpdate=true;u.uBack.value.copy(car.matrix).invert();u.uTime.value=t;u.uMove.value=s;u.uExp.value=exposure;const e=exposure;
+  // the air-conditioned coaches are built a little later, so the first ride inside does not wait for them
+  build(i){const k=get(i);return k.root},
+  use(i){if(train.cars[i]===car)return;const v=shown;this.show(false);car=train.cars[i];this.index=i;now=get(i);now.plate(i);hideable();this.show(v)},
+  show(v){if(v===shown)return;shown=v;root.visible=v;for(const k of Object.values(kinds))k.root.visible=v&&k===now;for(const o of outside)v?o.layers.disable(0):o.layers.enable(0)},
+  update(t,s,exposure,night){if(!shown)return;now.root.matrix.copy(car.matrix);now.root.matrixWorldNeedsUpdate=true;u.uBack.value.copy(car.matrix).invert();u.uTime.value=t;u.uMove.value=s;u.uExp.value=exposure;const e=exposure;
    u.uSunL.value.copy(U.uSun.value).transformDirection(u.uBack.value);u.uSunC.value.copy(U.uSunCol.value).multiplyScalar(e*(night?.25:.62));u.uSky.value.copy(U.uHaze.value).multiplyScalar(e*(night?1.4:1.75));u.uTube.value.setRGB(.93,.98,1.).multiplyScalar(night?1.02:.52)}}}

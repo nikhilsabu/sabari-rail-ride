@@ -8,6 +8,7 @@ import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
 import {Stops,MARK} from './stops.js';
 import {Folk} from './folk.js';
 import {seatT} from './pbr.js';
+import {cap as seatsIn} from './seats.js';
 import {Walker,buildWalkUI} from './walk.js';
 import {buildBirds,buildCab} from './life.js';
 import {Trade} from './trade.js';
@@ -115,7 +116,7 @@ async function start(){
   else if(S.yaw||S.pitch||S.zoom!==1){off.subVectors(P,T);sph.setFromVector3(off);sph.theta+=S.yaw;sph.phi=clamp(sph.phi+S.pitch,.12,1.56);sph.radius*=S.zoom;P.copy(T).add(off.setFromSpherical(sph));const h=(world.heightAt(P.x,P.z)??ground(P.x,P.z))+Math.max(.35,Math.min(c.min,1.4));if(P.y<h)P.y=h}
   camera.position.copy(P);if(k&&!c.in){const a=(.006+.010*vf)*(rig.name==='wheels'?.35:rig.name==='static'?.12:rig.name==='walk'?0:1);camera.position.y+=Math.sin(t*19)*a*.5+Math.sin(t*31)*a*.3;camera.position.x+=Math.sin(t*23)*a*.35}
   if(c.in)camera.up.set(0,1,0).transformDirection(cabin.car.matrix);camera.lookAt(T);camera.up.set(0,1,0);if(tall&&!c.in&&rig.name!=='walk')camera.rotateX(-.16);if(k)camera.rotateZ((rig.name==='walk'&&!c.in?0:Math.sin(t*.9)*.0014)+c.roll);
-  const f=c.in?clamp((c.fov+(tall?12:0))*S.zoom,24,86):c.fov+(tall?15:0);if(Math.abs(f-camera.fov)>.02){camera.fov=f;camera.updateProjectionMatrix()}camera.updateMatrixWorld();
+  const f=c.in?clamp((c.fov+(tall?12:0))*S.zoom,24,86):c.fov+(tall?15:0);const nr=c.in?.1:.25;if(Math.abs(f-camera.fov)>.02||camera.near!==nr){camera.near=nr;camera.fov=f;camera.updateProjectionMatrix()}camera.updateMatrixWorld();
   if(rig.cutNow)lens.fresh=true;dis.set(rig.capture,rig.post);
   // shadows hug the visible part of the train
   const cs=S.w.sun;place(cs,0,0,T);const tx=SR*2/SH;const m=sc.matrixWorldInverse;sun.target.position.copy(T);
@@ -128,12 +129,12 @@ async function start(){
  canvas.addEventListener('pointermove',e=>{const p=drag.get(e.pointerId);if(!p)return;S.idle=0;if(walk.on){if(document.pointerLockElement!==canvas){const k=e.pointerType==='touch'?1.5:1;walk.look((e.clientX-p[0])*k,(e.clientY-p[1])*k)}p[0]=e.clientX;p[1]=e.clientY;return}if(drag.size===1){S.yaw-=(e.clientX-p[0])*.005;S.pitch=clamp(S.pitch-(e.clientY-p[1])*.004,-1.2,.5)}p[0]=e.clientX;p[1]=e.clientY;if(drag.size===2){const [a,b]=[...drag.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)S.zoom=clamp(S.zoom*pinch/d,.55,3);pinch=d}});
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{drag.delete(e.pointerId);pinch=0});
  canvas.addEventListener('wheel',e=>{e.preventDefault();if(walk.on)return;S.zoom=clamp(S.zoom*Math.exp(e.deltaY*.001),.55,3)},{passive:false});
- $('cam').onchange=async e=>{const n=e.target.value;S.yaw=S.pitch=0;S.zoom=1;if(n!=='walk')before=n;if(n!=='walk'&&walk.on)walk.end();if(/inside|window|walk/.test(n)&&!rig.ready){await openCoach();if($('cam').value!==n)return}if(n==='walk'){if(walk.on)return;await walk.begin(openCoach);wui.start()}rig.set(n)};$('light').onchange=e=>light(e.target.value);
+ $('cam').onchange=async e=>{const n=e.target.value;S.yaw=S.pitch=0;S.zoom=1;if(n!=='walk')before=n;if(n!=='walk'&&walk.on)walk.end();if(/^(ac|inside|window|walk)$/.test(n)&&!rig.ready){await openCoach();if($('cam').value!==n)return}if(n==='walk'){if(walk.on)return;await walk.begin(openCoach);wui.start()}if(n==='ac')show(1);else if(/^(auto|inside|window)$/.test(n))show(4);rig.set(n==='ac'?'inside':n)};$('light').onchange=e=>light(e.target.value);
  $('surface').onchange=e=>{S.wet=+e.target.value;light(S.light)};
  $('journey').onchange=e=>{S.journey=e.target.value;if(S.journey!=='real'){const k=legOf(S.s);if(S.s<legs[k][0]||S.s>legs[k][1])go(legs[k][0])}};S.journey=$('journey').value;
  $('quality').value=pick;buildPanel();if(software)$('note').firstChild.textContent='Your browser is drawing this without the graphics card, so it will be slow. Turn on graphics acceleration in the browser settings, then restart the browser. ';$('quality').onchange=e=>choose(e.target.value,S.s);
  addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial',Digit8:'inside',Digit9:'window',KeyP:'platform',KeyO:'doors'}[e.code];if(e.code==='KeyL')stops.skip();if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
- let busy=false,tick0=0;const stops=S.stop=new Stops($('stops').value);folk.bind(stops);folk.seatTex=seatT;const walk=S.walk=new Walker(train,folk,stops,calm);walk.onCoach=c=>{cabin?.use(c);rig.car=train.cons[c]};
+ let busy=false,tick0=0;const stops=S.stop=new Stops($('stops').value);folk.bind(stops);folk.seatTex=seatT;const walk=S.walk=new Walker(train,folk,stops,calm);walk.onCoach=c=>{cabin?.use(c);rig.car=train.cons[c];rig.ci=c};const show=c=>{folk.visit(c);walk.onCoach(c)};
  const trade=walk.trade=new Trade(folk,stops,scene,small);
  const setCam=n=>{$('cam').value=n;return $('cam').onchange({target:$('cam')})};let before='auto';const wui=buildWalkUI(walk,canvas,{toggle:()=>setCam(walk.on?before:'walk'),film:()=>setCam('auto')});trade.ui(walk);const sound=buildSoundUI(()=>({S,cam:camera,train,stops,folk,trade,walk,len:TRAIN,night:U.uNight.value>0,cin:!!S.c?.in}));
  $('stops').onchange=e=>{stops.mode=e.target.value;if(stops.open&&stops.mode==='none')stops.skip();else if(stops.open)stops.left=Math.min(stops.left,stops.dwell)};
@@ -158,7 +159,7 @@ async function start(){
  // ---- journey details: everything here comes from the simulation
  const STATE={CRUISING:'Running',APPROACHING_STATION:'Coming to a station',BRAKING:'Slowing down',PLATFORM_ALIGNMENT:'Pulling in',STOPPED:'Stopped',DOORS_OPENING:'Doors opening',PASSENGERS_EXITING:'Passengers getting off',PASSENGERS_BOARDING:'Passengers boarding',STATION_DWELL:'Standing at the station',DOORS_CLOSING:'Doors closing',DEPARTURE_SIGNAL:'Waiting for the signal',ACCELERATING:'Leaving'};let jt=0;
  function details(t,here){if(S.t-jt<.45&&S.t>=jt)return;jt=S.t;const p=stops,D=Math.max(0,t.s+MARK-S.s),k=walk.on&&walk.inside?walk.coach:folk.cab,n=folk.on.filter(q=>q.coach===k).length,min=Math.max(1,Math.round((D/Math.max(8,S.target/3.6*.82)+(D>300?25:0))/60)),end=(END-START)/1000;
-  const R0=[['Train',S.done?'At the end of the line':STATE[p.state]||'Running'],[p.standing?'At':'Next station',t.name],...(p.standing?[]:[['Distance to it',far(D)],['Arrives in','About '+min+' min']]),p.standing?['Leaves in',p.open&&p.left>0?clock(Math.ceil(p.left)):'Soon']:['Speed',Math.round(S.v*3.6)+' km/h'],['Passengers on board',folk.aboard],['In coach '+train.cons[k].code,n+' of 80 seats'],['Weather',$('surface').selectedOptions[0].textContent+', '+$('light').selectedOptions[0].textContent.toLowerCase()],['Journey done',Math.round(clamp((S.s-START)/(END-START))*100)+'%']];
+  const R0=[['Train',S.done?'At the end of the line':STATE[p.state]||'Running'],[p.standing?'At':'Next station',t.name],...(p.standing?[]:[['Distance to it',far(D)],['Arrives in','About '+min+' min']]),p.standing?['Leaves in',p.open&&p.left>0?clock(Math.ceil(p.left)):'Soon']:['Speed',Math.round(S.v*3.6)+' km/h'],['Passengers on board',folk.aboard],['In coach '+train.cons[k].code,n+' of '+seatsIn(k)+' seats'],['Weather',$('surface').selectedOptions[0].textContent+', '+$('light').selectedOptions[0].textContent.toLowerCase()],['Journey done',Math.round(clamp((S.s-START)/(END-START))*100)+'%']];
   $('jd').firstElementChild.innerHTML=R0.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}
  $('jdb').onclick=e=>{const d=$('jd');d.hidden=!d.hidden;jt=-9;e.currentTarget.setAttribute('aria-expanded',!d.hidden)};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jd').hidden)$('jdb').click()});
  function hud(){const s=S.s,p=stops;$('kmh').textContent=Math.round(S.v*3.6);$('km').textContent=R.realKm(s-10).toFixed(1);
@@ -168,7 +169,9 @@ async function start(){
   if(i+''!==last){last=i+'';$('name').textContent=t.name;$('ml').textContent=t.ml;$('status').textContent=t.plan.tag+'. '+(i<=1?'In reality: track already built here':i<=9?'In reality: boundary stones laid, no track yet':'In reality: aerial survey only, as of June 2025');}route(s,i);if(!$('jd').hidden)details(t,here);sync();wui.sync();trade.sync()}
 
  // ---- the coach interior is fetched and prepared while the ride is already running
- let cabin=null,opening=null;const openCoach=()=>opening||(opening=import('./inside.js').then(async m=>{const C=m.buildInside(train,4);scene.add(C.root);C.root.visible=true;const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(C.root,camera,scene);renderer.setRenderTarget(keep);C.root.visible=false;await Promise.race([p,new Promise(r=>setTimeout(r,20000))]);cabin=C;window.ride.cabin=C;rig.ready=true}).catch(e=>{opening=null;console.warn('Coach interior not loaded',e)}));rig.car=train.cons[4];
+ let cabin=null,opening=null;const openCoach=()=>opening||(opening=import('./inside.js').then(async m=>{const C=m.buildInside(train,4);scene.add(C.root);C.root.visible=true;const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(C.root,camera,scene);renderer.setRenderTarget(keep);C.root.visible=false;await Promise.race([p,new Promise(r=>setTimeout(r,20000))]);cabin=C;window.ride.cabin=C;rig.ready=true;if(rig.ci)C.use(rig.ci);if(!window.RIDE_TEST)setTimeout(()=>acReady(),4000)}).catch(e=>{opening=null;console.warn('Coach interior not loaded',e)}));rig.car=train.cons[4];
+ // A1 and B1 one after the other, in quiet moments
+ async function acReady(){for(const i of[1,2]){const q=cabin.build(i),keep=renderer.getRenderTarget();q.visible=true;renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(q,camera,scene);renderer.setRenderTarget(keep);q.visible=cabin.index===i&&!!S.c?.in;await Promise.race([p,new Promise(r=>setTimeout(r,15000))]);await new Promise(r=>setTimeout(r,1500))}}
  // the town station's materials are painted and prepared before the train gets there
  let town=null;const openTown=()=>town||(town=(async()=>{await line.warm();const g=line.kit(),keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(g,camera,scene);renderer.setRenderTarget(keep);await Promise.race([p,new Promise(r=>setTimeout(r,15000))])})());
  // ---- loop
@@ -195,7 +198,7 @@ async function start(){
  function ease(ms){tn=4;if(soft>.82){soft=Math.max(.8,soft*Math.max(.8,Math.sqrt(25/ms)));size()}else worse();tuned(soft,stage)}
  function worse(){
   if(stage>8)return;stage++;if(stage===1){world.lite.on=1;lens.enabled=false;view.rt.samples=2;view.rt.dispose();tooSlow()}else if(stage===2){air.scale=Math.min(air.scale,.2);bloom.enabled=false;size()}else if(stage===3){wet.rate=4}else if(stage===4){wet.none=1}else if(stage<9){soft*=.86;size()}}
- if(calm||/inside|window|walk/.test($('cam').value))$('cam').value=calm?'rear':'auto';rig.set($('cam').value);S.wet=+$('surface').value;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
+ if(calm||/^(ac|inside|window|walk)$/.test($('cam').value))$('cam').value=calm?'rear':'auto';rig.set($('cam').value);S.wet=+$('surface').value;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
  await bar(66,'Planting palms');{const at0=resumeAt();if(at0>START+MARK+2&&at0<END-120)S.s=at0}stops.reset(S);folk.reset(stops.i);await settle();for(let k=0;k<6;k++){await bar(68+k*3);if(world.stream(T.x,T.z,60)<=0)break}
  // shaders must be prepared for the buffer they will draw into, or the browser has to build them all again
  async function prepare(){const P=new THREE.Scene(),g=new THREE.PlaneGeometry(1,1);for(const m of [air.q.material,air.c.material,lens.dof.material,lens.mb.material,...Object.values(bloom).filter(m=>m?.isMaterial),...(bloom.separableBlurMaterials||[])])if(m.fragmentShader)P.add(new THREE.Mesh(g,m));
