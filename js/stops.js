@@ -4,7 +4,7 @@ import {STATIONS,clamp} from './route.js';
 export const MARK=82;                                              // the engine's front stands this far past the middle of the platform
 export const DWELL={short:15,normal:30,long:60,none:0};            // seconds with the doors open; none = pass through
 const BRAKE=.42,TIME={STOPPED:1.7,DOORS_OPENING:2.4,DOORS_CLOSING:2.4,DEPARTURE_SIGNAL:2.6};
-export class Stops{constructor(mode='normal'){this.mode=mode;this.i=0;this.state='CRUISING';this.t=0;this.doors=0;this.left=0;this.d=1e9;this.error=null;this.log=[];this.hurry=false;this.over=0;this.busy=()=>0;this.guest=()=>false}
+export class Stops{constructor(mode='normal'){this.mode=mode;this.i=0;this.state='CRUISING';this.t=0;this.doors=0;this.left=0;this.d=1e9;this.error=null;this.log=[];this.hurry=false;this.over=0;this.busy=()=>0;this.guest=()=>false;this.clear=()=>true}
  get mark(){return STATIONS[this.i].s+MARK}
  get dwell(){return DWELL[this.mode]||DWELL.normal}
  // the last station always has a stop, even when the train passes the others
@@ -26,7 +26,7 @@ export class Stops{constructor(mode='normal'){this.mode=mode;this.i=0;this.state
    else if(st==='DOORS_OPENING'){if(still)this.doors=clamp(this.t/T);if(this.doors===1){this.left=this.dwell;this.over=0;this.hurry=false;this.to('PASSENGERS_EXITING')}}
    else if(this.open){// the train waits while a visitor walks about outside, until told to leave
     this.left=Math.max(this.guest()&&!this.hurry?Math.min(5,this.left):0,this.left-dt);const f=1-this.left/this.dwell;if(this.left<=0){// nobody is shut in a door; those already queueing get a little longer, unless told to leave now
-     this.over+=dt;const b=this.busy();if(b<2&&(b<1||this.hurry||this.over>25))this.to('DOORS_CLOSING');else if(st!=='STATION_DWELL')this.to('STATION_DWELL')}else if(st==='PASSENGERS_EXITING'&&f>.35)this.to('PASSENGERS_BOARDING');else if(st==='PASSENGERS_BOARDING'&&f>.75)this.to('STATION_DWELL')}
+     this.over+=dt;const b=this.busy();if(this.clear()&&b<2&&(b<1||this.hurry||this.over>25))this.to('DOORS_CLOSING');else if(st!=='STATION_DWELL')this.to('STATION_DWELL')}else if(st==='PASSENGERS_EXITING'&&f>.35)this.to('PASSENGERS_BOARDING');else if(st==='PASSENGERS_BOARDING'&&f>.75)this.to('STATION_DWELL')}
    else if(st==='DOORS_CLOSING'){this.doors=clamp(1-this.t/T);if(this.doors===0){if(this.i===13){S.done=1;S.wait=0;this.to('STOPPED');this.t=-1e9}else this.to('DEPARTURE_SIGNAL')}}
    else if(st==='DEPARTURE_SIGNAL'&&this.t>T)this.to('ACCELERATING');
    return 0}

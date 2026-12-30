@@ -162,6 +162,19 @@ export function buildTrain(scene){
  const axles=CARS.flatMap(C=>[1,-1].flatMap(e=>(C.loco?[-1.85,0,1.85]:[-1.28,1.28]).map(w=>C.c-e*C.B-w)));
  eL.emissive.set('#fff');eL.emissiveMap=eL.map;eL.emissiveIntensity=0;lamps.end=eL;lamps.head=head;lamps.tail=tail;
 return{cons:CARS,dyn,axles,axleS,solid:[...groups,IC.lo,IL.lo,IW.lo,IK,IH],glass:glassU,lamps,cars:groups,spot,wheels:IW,detail(eye,D){for(const q of[IC,IL,IW])q.sort(eye,D)},leaves,lobbies,
+  // A second train from the same shapes: other paint, plain wheels, shut doors. It is placed by other.js
+  twin(){const swap=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float k=smoothstep(.40,.24,diffuseColor.g/max(diffuseColor.r,.002));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.r*vec3(.17,.52,1.5),k);}')};
+   const end=e=>{const c=e.clone();c.userData={...e.userData};c.emissiveIntensity=0;return M(c,swap)},map=new Map([[mt.loco,paint(sk.loco,swap)],[mt.ac,paint(sk.ac,swap)],[mt.sl,paint(sk.sl,swap)],[eC,end(eC)],[eL,end(eL)],[eB,end(eB)]]);
+   const cars=groups.map(g=>{const G=new THREE.Group();G.name='other';G.matrixAutoUpdate=false;for(const c of g.children){const mm=c.material;if(mm===doorM||mm.transparent||Q.lite&&(mm===alu||mm===chrome))continue;const n=new THREE.Mesh(c.geometry,map.get(mm)||mm);n.castShadow=Q.lite?mm===mt.loco||mm===mt.ac||mm===mt.sl:c.castShadow;n.receiveShadow=true;n.userData.nr=Q.lite;G.add(n)}G.visible=false;scene.add(G);return G});
+   const I=(g,mm,n)=>{const q=new THREE.InstancedMesh(g,mm,n);q.name='other';q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);q.frustumCulled=false;q.castShadow=!Q.lite;q.receiveShadow=true;q.userData.nr=Q.lite;q.visible=false;scene.add(q);return q};
+   const C1=I(bogC2,dark,nC*2),L1=I(bogL2,dark,2),W1=I(wg2,steel,nC*4+6),K1=I(cg,dark,12),H1=I(hg,rub,NH*5),all=[...cars,C1,L1,W1,K1,H1];
+   return{cars,show(v){if(all[0].visible!==v)for(const q of all)q.visible=v},
+    place(o){let ic=0,il=0,iw=0,k=0,h=0;const sp=clamp(o.v/14);CARS.forEach((C,i)=>{const c=o.p+C.c,sway=e=>.012*sp*Math.sin((c+e*9)/6.3+i*1.7);
+      o.at(c-C.B,.006*sp*Math.sin(c/3.1+i),a,sway(1));o.at(c+C.B,.006*sp*Math.sin(c/3.7+i*2),b,sway(-1));basis(a,b,m);m.setPosition((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);const g=cars[i];g.matrix.copy(m);g.matrixWorldNeedsUpdate=true;
+      for(const e of[1,-1]){const z=c-e*C.B,W=C.loco?[1.85,0,-1.85]:[1.28,-1.28];o.at(z-W[0],0,a);o.at(z+W[0],0,b);basis(a,b,m);q.copy(m);m.setPosition(p1.addVectors(a,b).multiplyScalar(.5));C.loco?L1.setMatrixAt(il++,m):C1.setMatrixAt(ic++,m);for(const w of W){o.at(z-w,RW,a);m.copy(q).setPosition(a);m.multiply(rot.makeRotationX(((z-w)/RW)%TAU));W1.setMatrixAt(iw++,m)}}});
+     for(let i=0;i<CARS.length-1;i++){const A=cars[i].matrix,D=cars[i+1].matrix;p1.set(0,YC,CARS[i].L/2-PIV).applyMatrix4(A);p2.set(0,YC,-CARS[i+1].L/2+PIV).applyMatrix4(D);basis(p2,p1,m).setPosition(p1);K1.setMatrixAt(k++,m);basis(p1,p2,m).setPosition(p2);K1.setMatrixAt(k++,m);
+      if(i>0){q1.setFromRotationMatrix(A);q2.setFromRotationMatrix(D);p1.set(0,0,CARS[i].L/2+.03).applyMatrix4(A);p2.set(0,0,-CARS[i+1].L/2-.03).applyMatrix4(D);for(let j=0;j<NH;j++){const t=j/(NH-1),u=j%2?.955:1;qa.slerpQuaternions(q1,q2,t);a.lerpVectors(p1,p2,t);sc.set(u,1,1);m.compose(a,qa,sc);H1.setMatrixAt(h++,m)}}}
+     for(const q of[C1,L1,W1,K1,H1])q.instanceMatrix.needsUpdate=true}}},
   // 0 shut, 1 open. `skip` is the coach the camera sits in, which has its own lobby
   doors(k,skip=-1){doorAt=k;U.uDoor.value=k;leaves.visible=k>0;lobbies.forEach((q,i)=>{if(q)q.visible=k>0&&i!==skip});if(!k)return;const e=k*k*(3-2*k)*1.42;let n=0;CARS.forEach((C,i)=>{if(C.loco)return;for(const s of[-1,1]){rot.makeRotationY(s>0?Math.PI-e:e).setPosition(-1.575,0,s*(DZ+DW/2));leaves.setMatrixAt(n++,m.multiplyMatrices(groups[i].matrix,rot))}});leaves.instanceMatrix.needsUpdate=true},
   // draws the train exactly where the simulation has put it

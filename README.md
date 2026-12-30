@@ -65,6 +65,7 @@ Press **Sound off** at the top right, or `M`, to turn sound on. **Volume** has a
 | `js/town.js` | Builds a station from its plan |
 | `js/seats.js` | Seats and aisle of each coach |
 | `js/acoach.js` | The two air-conditioned coaches |
+| `js/other.js` | The second train and the rules for passing on a single line |
 | `js/traffic.js` | Moving vehicles on the mapped roads and in the station yards |
 | `js/life.js` | Birds and the driver's desk |
 | `js/marks.js` | Local things in the yards: jeeps, buses, timber, pineapples, lemongrass, rubber, places of worship |
