@@ -25,7 +25,8 @@ Checked on 30 December 2026. "Tested" means a script ran it in a real browser en
 
 - Recorded voices for announcements and sellers (the lines to record are in VOICES.md)
 - Passengers standing and holding handrails (there are always enough seats)
-- Moving road traffic, and other trains passing
+- Other trains passing
+- Bridges for ordinary roads: the map data has none, so vehicles turn back before a river or the railway
 - Going into station buildings, over the footbridge or on to platform 2
 - Separate glTF people. The people are made and animated in code, which is why nothing has to be downloaded for them
 - KTX2, Draco and Meshopt files. Textures and shapes are made in code, so there are no such files to compress
@@ -39,3 +40,9 @@ Driver's cab with a working speed dial, tea stall camera, third-person view (V),
 ## Added after phase 12: the air-conditioned coaches
 
 `js/seats.js` holds the seats and aisle of every coach, so passengers, sellers, the visitor and the windows seen from outside agree. `js/acoach.js` builds A1 and B1: nine bays of eight (72 seats) that match the nine windows on the outside of these coaches. Test: 18 minutes of running through station stops with each coach watched, nobody inside a berth or wall and no seat shared; 40,000 random steps by the visitor, no wrong place. The berths are day seats only: nobody lies down.
+
+## Added: quieter air-conditioned coaches and road traffic
+
+Sound: in A1 and B1 the outside world, the wheels and the talking are softer, there is air-conditioning instead of ceiling fans, and it opens up a little with the doors. Measured from the same seat position with only the coach type changed, twice each: about 7 dB quieter when running, dry or in rain, and about 4 dB at a stop. Measured, not judged by ear.
+
+Traffic (`js/traffic.js`): autos, motorbikes, cars, jeeps and buses keep left on the real mapped roads near the camera, and some use the approach road and yard of the ten larger stations. Four simulated minutes at each of seven stations, on Light and on High: none on the railway (nearest 27 m), none in a river, no sudden jumps. Two vehicles occasionally touch for a moment where one turns round. They stop for a visitor on foot. Small halts have traffic only where a mapped road is near. The number and choice of vehicles is invented, not a traffic count.

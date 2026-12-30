@@ -8,9 +8,10 @@ import {EXRLoader} from 'three/addons/loaders/EXRLoader.js';
 import {Stops,MARK} from './stops.js';
 import {Folk} from './folk.js';
 import {seatT} from './pbr.js';
-import {cap as seatsIn} from './seats.js';
+import {cap as seatsIn,isAC} from './seats.js';
 import {Walker,buildWalkUI} from './walk.js';
 import {buildBirds,buildCab} from './life.js';
+import {buildTraffic} from './traffic.js';
 import {Trade} from './trade.js';
 import {buildSoundUI} from './sound.js';
 import {Q,UHD,pick,software,tooSlow,choose,resumeAt,tuned,lastTune} from './quality.js';
@@ -87,7 +88,7 @@ async function start(){
  const grade=new ShaderPass(GRADE);comp.addPass(grade);
 
  const folk=new Folk(scene,train,Q);
- const birds=buildBirds(scene),desk=buildCab(train);
+ const traffic=buildTraffic(scene,world),birds=buildBirds(scene),desk=buildCab(train);
  const night=buildNight(scene,line,train,line,small),spray=buildSpray(scene,train,small),wet=buildWet(renderer,scene,train,[way.gravM,way.railTop,way.railSide,world.riverM],small);world.hooks.tile=t=>wet.tag(t);
  // ---- state
  const S={journey:'cine',wet:2,s:START+MARK,v:0,target:95,play:true,light:'night',yaw:0,pitch:0,zoom:1,idle:9,t:0,done:0};
@@ -136,7 +137,7 @@ async function start(){
  addEventListener('keydown',e=>{if(/SELECT|INPUT|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey)return;const c={Digit0:'auto',Digit1:'rear',Digit2:'front',Digit3:'side',Digit4:'wheels',Digit5:'quarter',Digit6:'static',Digit7:'aerial',Digit8:'inside',Digit9:'window',KeyP:'platform',KeyO:'doors'}[e.code];if(e.code==='KeyL')stops.skip();if(c){$('cam').value=c;$('cam').onchange({target:$('cam')})}});
  let busy=false,tick0=0;const stops=S.stop=new Stops($('stops').value);folk.bind(stops);folk.seatTex=seatT;const walk=S.walk=new Walker(train,folk,stops,calm);walk.onCoach=c=>{cabin?.use(c);rig.car=train.cons[c];rig.ci=c};const show=c=>{folk.visit(c);walk.onCoach(c)};
  const trade=walk.trade=new Trade(folk,stops,scene,small);
- const setCam=n=>{$('cam').value=n;return $('cam').onchange({target:$('cam')})};let before='auto';const wui=buildWalkUI(walk,canvas,{toggle:()=>setCam(walk.on?before:'walk'),film:()=>setCam('auto')});trade.ui(walk);const sound=buildSoundUI(()=>({S,cam:camera,train,stops,folk,trade,walk,len:TRAIN,night:U.uNight.value>0,cin:!!S.c?.in}));
+ const setCam=n=>{$('cam').value=n;return $('cam').onchange({target:$('cam')})};let before='auto';const wui=buildWalkUI(walk,canvas,{toggle:()=>setCam(walk.on?before:'walk'),film:()=>setCam('auto')});trade.ui(walk);const sound=buildSoundUI(()=>({S,cam:camera,train,stops,folk,trade,walk,traffic,ac:!!S.c?.in&&isAC(folk.cab),len:TRAIN,night:U.uNight.value>0,cin:!!S.c?.in}));
  $('stops').onchange=e=>{stops.mode=e.target.value;if(stops.open&&stops.mode==='none')stops.skip();else if(stops.open)stops.left=Math.min(stops.left,stops.dwell)};
  $('leave').onclick=()=>{stops.skip();$('leave').blur()};
  // the journey: the whole line, or the approach to every station with the miles between left out
@@ -182,7 +183,7 @@ async function start(){
   if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
   S.idle+=dt;if(S.idle>(S.c?.in?25:4)&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
  function draw(dt){const cp0=camera.position;if(Math.max(Math.abs(cp0.x),Math.abs(cp0.z))>(rig.post>.9?5200:6400)&&R.recentre(cp0.x,cp0.z)){lens.fresh=true;cull.dirty=true;rig.fresh=true}
-  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail,stops.hold);if(stops.doors||U.uDoor.value)train.doors(stops.doors,S.c?.in?folk.cab:-1);shot(dt);desk.show(rig.name==='cab',S.v*3.6);birds.update(S.c.s,U.uRain.value);train.detail(camera.position,Q.lite?30:60);const w=S.w,c=S.c;folk.draw(camera,S,cabin,renderer.toneMappingExposure);trade.draw(camera,S,!!c.in,renderer.toneMappingExposure,U.uNight.value);sound.update(dt);
+  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail,stops.hold);if(stops.doors||U.uDoor.value)train.doors(stops.doors,S.c?.in?folk.cab:-1);shot(dt);desk.show(rig.name==='cab',S.v*3.6);birds.update(S.c.s,U.uRain.value);traffic.update(dt,camera,walk.on);train.detail(camera.position,Q.lite?30:60);const w=S.w,c=S.c;folk.draw(camera,S,cabin,renderer.toneMappingExposure);trade.draw(camera,S,!!c.in,renderer.toneMappingExposure,U.uNight.value);sound.update(dt);
   way.sleepers(c.s+(w.look<c.s?-90:40),c.s);if(belt.update(w.belt,w.stone))cull.dirty=true;cull.update(rig.cutNow);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
   grade.uniforms.t.value=S.t%7;lens.d.focus.value.set(c.fn,c.ff);lens.m.uS.value=S.s;at(S.s,o);lens.m.uMove.value.set(o.tx,0,o.tz).multiplyScalar(S.s-(S.ps??S.s));if(Math.abs(S.s-(S.ps??S.s))>4)lens.fresh=true;S.ps=S.s;lens.m.amt.value=calm?0:.5*clamp(.0167/Math.max(dt,.004),.35,1.6);
   U.uWet.value=S.wet?1:0;U.uSpeed.value=S.v;rain.update(S.s,S.v,camera,w.splash,night.lamp.map(l=>l.position),dt,S.t,innerHeight*dpr);air.u.uS.value=S.s;air.u.uSpd.value=S.v;place(w.look,0,-1.15,P);air.u.uGy.value=P.y;
@@ -204,6 +205,6 @@ async function start(){
  async function prepare(){const P=new THREE.Scene(),g=new THREE.PlaneGeometry(1,1);for(const m of [air.q.material,air.c.material,lens.dof.material,lens.mb.material,...Object.values(bloom).filter(m=>m?.isMaterial),...(bloom.separableBlurMaterials||[])])if(m.fragmentShader)P.add(new THREE.Mesh(g,m));
   const keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const jobs=[renderer.compileAsync(scene,camera),renderer.compileAsync(fx,camera),renderer.compileAsync(P,camera)];renderer.setRenderTarget(keep);
   let done=false;const all=Promise.all(jobs).then(()=>done=true),t0=performance.now();while(!done&&performance.now()-t0<60000){await Promise.race([all,new Promise(r=>setTimeout(r,250))]);$('loadbar').style.width=88+8*(1-Math.exp(-(performance.now()-t0)/9000))+'%'}}
- S.v=S.target/3.6*.6;stops.reset(S);folk.ensure(stops.i,S);if($('cam').value==='auto'&&stops.open){rig.name='quarter';rig.time=0}window.ride={sound,stops,folk,walk,trade,setCam,cull,rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,way,R,settle,go,legs,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{soft=v/cap();size()}};
+ S.v=S.target/3.6*.6;stops.reset(S);folk.ensure(stops.i,S);if($('cam').value==='auto'&&stops.open){rig.name='quarter';rig.time=0}window.ride={traffic,sound,stops,folk,walk,trade,setCam,cull,rig,dis,train,lens,grade,air,rain,night,wet,spray,U,comp,envs,belt,line,way,R,settle,go,legs,S,step,draw,hud,light,jump,renderer,scene,world,camera,setDpr:v=>{soft=v/cap();size()}};
  train.update(S.s,0);belt.update(S.s-300,S.s);cull.dirty=true;await bar(88,'Preparing light and weather');await prepare();draw(.016);await bar(96);hud();await bar(100);$('loader').classList.add('done');if(!window.RIDE_TEST)requestAnimationFrame(loop);window.rideReady=true;if(!window.RIDE_TEST)setTimeout(async()=>{await openCoach();await openTown()},6000);window.ride.openTown=openTown;window.ride.openCoach=openCoach}
 start().catch(e=>{console.error(e);$('loadmsg').textContent='The scene could not start: '+e.message});
