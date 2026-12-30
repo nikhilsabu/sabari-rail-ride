@@ -11,7 +11,7 @@ import {seatT} from './pbr.js';
 import {Walker,buildWalkUI} from './walk.js';
 import {Trade} from './trade.js';
 import {buildSoundUI} from './sound.js';
-import {Q,UHD,pick,software,tooSlow,choose,resumeAt} from './quality.js';
+import {Q,UHD,pick,software,tooSlow,choose,resumeAt,tuned,lastTune} from './quality.js';
 import {buildPanel,buildLine,sync} from './ui.js';
 import {Culler} from './cull.js';
 import {U,HAZE} from './mat.js';
@@ -164,24 +164,29 @@ async function start(){
  // the town station's materials are painted and prepared before the train gets there
  let town=null;const openTown=()=>town||(town=(async()=>{await line.warm();const g=line.kit(),keep=renderer.getRenderTarget();renderer.setRenderTarget(view.rt);const p=renderer.compileAsync(g,camera,scene);renderer.setRenderTarget(keep);await Promise.race([p,new Promise(r=>setTimeout(r,15000))])})());
  // ---- loop
- let fr=0,prev=0,acc=0,nf=0,tn=0;const cull=new Culler(camera);for(const P of belt.pools)P.I.forEach((I,i)=>{const t=P.name==='trees';cull.add(I,{src:P.src,lite:I.userData.lite,near:P.name==='grass'?Math.min(75,Q.belt*1.2):Q.belt,far:P.name==='grass'?(Q.lite?75:230):P.name==='bushes'?(Q.lite?210:640):760,shade:t?60:0})});
+ let fr=0,prev=0,gap0=0,acc=0,nf=0,tn=0;const cull=new Culler(camera);for(const P of belt.pools)P.I.forEach((I,i)=>{const t=P.name==='trees';cull.add(I,{src:P.src,lite:I.userData.lite,near:P.name==='grass'?Math.min(75,Q.belt*1.2):Q.belt,far:P.name==='grass'?(Q.lite?75:230):P.name==='bushes'?(Q.lite?210:640):760,shade:t?60:0})});
  function step(dt){if(busy&&!window.RIDE_TEST){S.t+=dt;U.uT.value=S.t;return}if(S.journey!=='real'&&!busy&&!S.done){const k=legOf(S.s);if(k<13&&S.s>legs[k][1]){go(legs[k+1][0]);return}}S.t+=dt;U.uT.value=S.t;
   let want=S.play?S.target/3.6:0;if(!stops.calls){let sd=1e9;for(const t of STATIONS)sd=Math.min(sd,Math.abs(t.s+20-S.s));want*=mix(.62,1,ss(90,430,sd))}want=S.done?0:Math.min(want,stops.step(dt,S,want));
   const D=train.dyn;if(Math.abs(D.front-S.s)>.6||Math.abs(D.v[0]-S.v)>.5)D.reset(S.s,S.v);S.s=D.step(dt,want);S.v=D.v[0];folk.step(dt,S);walk.step(dt);if(walk.left(S.s)&&!busy)aboard('The train left without you, so you are back on board');
   if(S.done&&S.play){S.wait+=dt;if(S.wait>9&&!busy)jump(0)}
   S.idle+=dt;if(S.idle>(S.c?.in?25:4)&&!drag.size){const k=Math.exp(-dt*.9);S.yaw*=k;S.pitch*=k}}
  function draw(dt){const cp0=camera.position;if(Math.max(Math.abs(cp0.x),Math.abs(cp0.z))>(rig.post>.9?5200:6400)&&R.recentre(cp0.x,cp0.z)){lens.fresh=true;cull.dirty=true;rig.fresh=true}
-  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail,stops.hold);if(stops.doors||U.uDoor.value)train.doors(stops.doors,S.c?.in?folk.cab:-1);shot(dt);const w=S.w,c=S.c;folk.draw(camera,S,cabin,renderer.toneMappingExposure);trade.draw(camera,S,!!c.in,renderer.toneMappingExposure,U.uNight.value);sound.update(dt);
-  way.sleepers(c.s+(w.look<c.s?-90:40));if(belt.update(w.belt,w.stone))cull.dirty=true;cull.update(rig.cutNow);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
+  if(tick0++%12===0)supply();way.stream(S.s,S.t<20?9:5);air.map.update(S.s);train.update(S.s,calm?0:clamp(S.v/20));const tail=S.s-TRAIN;line.update(S.s,tail,stops.hold);if(stops.doors||U.uDoor.value)train.doors(stops.doors,S.c?.in?folk.cab:-1);shot(dt);train.detail(camera.position,Q.lite?30:60);const w=S.w,c=S.c;folk.draw(camera,S,cabin,renderer.toneMappingExposure);trade.draw(camera,S,!!c.in,renderer.toneMappingExposure,U.uNight.value);sound.update(dt);
+  way.sleepers(c.s+(w.look<c.s?-90:40),c.s);if(belt.update(w.belt,w.stone))cull.dirty=true;cull.update(rig.cutNow);night.update(S.s,camera.position,place(w.look,0,3,T));place((S.s+w.look)/2+60,0,0,T);world.stream(T.x,T.z,S.t<25?7:3);
   grade.uniforms.t.value=S.t%7;lens.d.focus.value.set(c.fn,c.ff);lens.m.uS.value=S.s;at(S.s,o);lens.m.uMove.value.set(o.tx,0,o.tz).multiplyScalar(S.s-(S.ps??S.s));if(Math.abs(S.s-(S.ps??S.s))>4)lens.fresh=true;S.ps=S.s;lens.m.amt.value=calm?0:.5*clamp(.0167/Math.max(dt,.004),.35,1.6);
   U.uWet.value=S.wet?1:0;U.uSpeed.value=S.v;rain.update(S.s,S.v,camera,w.splash,night.lamp.map(l=>l.position),dt,S.t,innerHeight*dpr);air.u.uS.value=S.s;air.u.uSpd.value=S.v;place(w.look,0,-1.15,P);air.u.uGy.value=P.y;
   if(cabin){const v=!!c.in;cabin.show(v);cabin.update(S.t,S.s,renderer.toneMappingExposure,U.uNight.value>0);IN.uIn.value=v?1:0;if(v){IN.uCar.value.copy(cabin.u.uBack.value);lens.d.focus.value.set(.3,120)}}
-  spray.update(S.s,S.v);if(c.in)spray.mesh.visible=false;wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===1||rig.cutNow;comp.render(dt)}
+  spray.update(S.s,S.v);if(c.in)spray.mesh.visible=false;wet.update(camera,w.mirror,w.probe,dt,(Q.everyOther||world.lite.on)&&!rig.cutNow);renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=!(Q.everyOther||world.lite.on)||++fr%2===0||fr<3||rig.cutNow;comp.render(dt)}
  function loop(n){requestAnimationFrame(loop);const gap=n-prev;if(prev&&gap<11.5)return;const dt=Math.min(.05,gap/1000||.016);
-  if(!document.hidden&&prev&&gap<2500){if(tn<8)tn++;else{acc+=gap;nf++;if(nf>=40||acc>1500){const ms=acc/nf;acc=nf=0;if(Q.fixed)calmRun=0;else if(ms>27){if(soft>1){ceil=soft*.9;soft=Math.max(1,soft/1.22);size();tn=2}else ease(ms);calmRun=0}else if(ms<19&&!stage){if(++calmRun>=2&&soft*1.02<Math.min(goal(),ceil)){soft=Math.min(goal(),ceil,soft*1.22);size();calmRun=0;tn=2}}}}}prev=n;step(dt);draw(dt);hud()}
+  // one long gap is a hiccup or a tab coming back; two in a row are a computer that really is that slow
+  const slow=gap>1000&&gap0>1000;gap0=gap;if(!document.hidden&&prev&&(gap<2500||slow)){if(tn<8)tn+=slow?4:1;else{acc+=Math.min(gap,4000);nf++;if(nf>=40||acc>1500){const ms=acc/nf;acc=nf=0;rate(ms);if(Q.fixed)calmRun=0;else if(ms>27){if(soft>1){ceil=soft*.9;soft=Math.max(1,soft/1.22);size();tn=2}else ease(ms);calmRun=0}else if(ms<19&&!stage){if(++calmRun>=2&&soft*1.02<Math.min(goal(),ceil)){soft=Math.min(goal(),ceil,soft*1.22);size();calmRun=0;tn=2;tuned(soft,stage)}}}}}prev=n;step(dt);draw(dt);hud()}
  // too slow: fewer pixels first, then the costly effects one at a time
- let stage=0;function ease(ms){tn=4;if(soft>.82){soft=Math.max(.8,soft*Math.max(.8,Math.sqrt(25/ms)));size();return}
-  stage++;if(stage===1){world.lite.on=1;lens.enabled=false;view.rt.samples=2;view.rt.dispose();tooSlow()}else if(stage===2){air.scale=Math.min(air.scale,.2);bloom.enabled=false;size()}else if(stage===3){wet.rate=4}else if(stage<8){soft*=.86;size()}}
+ let stage=0;function rate(ms){const e=$('rate');if(e)e.textContent=`Now ${Math.round(1000/ms)} frame${Math.round(1000/ms)===1?'':'s'} a second at ${Math.round(innerWidth*dpr)} × ${Math.round(innerHeight*dpr)}`}
+ // what suited this computer last time is where the next visit starts, one step better in case that was a bad day
+ {const t=lastTune();if(t&&!Q.fixed&&!window.RIDE_TEST){soft=clamp(t.soft,.8,Math.min(goal(),2));for(let k=Math.min(t.stage,4)-1;k>0;k--)worse();size()}}
+ function ease(ms){tn=4;if(soft>.82){soft=Math.max(.8,soft*Math.max(.8,Math.sqrt(25/ms)));size()}else worse();tuned(soft,stage)}
+ function worse(){
+  if(stage>8)return;stage++;if(stage===1){world.lite.on=1;lens.enabled=false;view.rt.samples=2;view.rt.dispose();tooSlow()}else if(stage===2){air.scale=Math.min(air.scale,.2);bloom.enabled=false;size()}else if(stage===3){wet.rate=4}else if(stage===4){wet.none=1}else if(stage<9){soft*=.86;size()}}
  if(calm||/inside|window|walk/.test($('cam').value))$('cam').value=calm?'rear':'auto';rig.set($('cam').value);S.wet=+$('surface').value;await bar(58,'Loading the HDRI sky');await light(LIGHTS[$('light').value]?$('light').value:'night');size();addEventListener('resize',size);
  await bar(66,'Planting palms');{const at0=resumeAt();if(at0>START+MARK+2&&at0<END-120)S.s=at0}stops.reset(S);folk.reset(stops.i);await settle();for(let k=0;k<6;k++){await bar(68+k*3);if(world.stream(T.x,T.z,60)<=0)break}
  // shaders must be prepared for the buffer they will draw into, or the browser has to build them all again

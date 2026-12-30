@@ -110,3 +110,25 @@ Every station now has its own plan in `js/plans.js`: size, shelter, building, co
 What each place is known for was checked against public sources. The buildings, including the places of worship, are our own simple designs and do not copy the real ones. Nothing beyond Kalady has been built.
 
 Tests: all waiting passengers board at all 14 stops and the head count balances; stops within 0.15 m; no wrong place in 200,000 random walking steps at eight stations; compared with phase 9, triangles per frame rise by up to 29 percent (Muvattupuzha 1.85 to 2.39 million, Angamaly 2.04 to 2.55) and stay at about what Kalady already needed (2.6 million). Fixed on the way: after standing up from a seat, the view kept turning back until the mouse was moved. Not tested on a real graphics card.
+
+## Phase 11 status: done, except the test on a real graphics card
+Measured at 1366 x 768 at five places, before and after, in triangles for the heavier of two neighbouring frames:
+
+| Place | Light before | Light after |
+| --- | --- | --- |
+| Angamaly platform | 2.53 M | 1.57 M |
+| Muvattupuzha platform | 2.39 M | 1.32 M |
+| Erumeli platform | 2.60 M | 1.38 M |
+| Open line, km 20 | 1.93 M | 1.03 M |
+| From the air, km 60 | 2.11 M | 1.19 M |
+
+High is about 14 percent lighter. What changed:
+
+- Bogies and wheels have a plain model beyond 30 m (60 m on High), used also for shadows and reflections.
+- Shadows and reflections are redrawn on alternate frames instead of the same one, so frames are more even.
+- On Light and Balanced, small things and land beyond 430 m are left out of reflections, and small things cast no shadow.
+- Sleepers are plain away from the camera. Rail clips were being placed about 200 m behind the camera; they are now around it.
+- Very slow computers (over 2.5 seconds a frame) were never eased at all; now they are. Two more steps exist, ending with reflections off.
+- What suited a computer is remembered for its next visit. The Quality menu shows frames a second and the drawing size.
+
+Not changed: preparing the shaders is most of the loading time (about 10 of 14 seconds on the software renderer used for tests). The target of 30 frames a second on a UHD 630 is untested, because no such computer was available.

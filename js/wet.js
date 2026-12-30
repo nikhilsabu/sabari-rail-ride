@@ -38,7 +38,7 @@ export function buildWet(renderer,scene,train,skip,small){
   pc.up.set(0,1,0);pc.lookAt(b.copy(pc.position).add(v));pc.updateMatrixWorld();pc.matrixWorldInverse.copy(pc.matrixWorld).invert();U.uProbeM.value.copy(bias).multiply(pc.projectionMatrix).multiply(pc.matrixWorldInverse);
   renderer.setRenderTarget(B);renderer.clear();renderer.render(scene,pc)}
  return{A,B,tag,size(w,h){const k=Q.mirror;A.setSize(Math.max(64,w*k|0),Math.max(64,h*k|0));U.uReflLod.value=Math.log2(Math.max(A.width,A.height))-10},
-  update(camera,sGround,sTrain,dt,slow){frame++;if(!U.uWet.value){off();return}
+  update(camera,sGround,sTrain,dt,slow){frame++;if(!U.uWet.value||this.none){off();return}
    const keep=renderer.getRenderTarget(),sh=renderer.shadowMap.autoUpdate,n=this.rate||2,doA=!slow||frame%n===1,doB=slow?frame%(Q.probe?n:6)===0||!this.pb:true;renderer.shadowMap.autoUpdate=false;off();let ok=true;
    if(doA||!this.ok)ok=this.ok=mirror(camera,sGround,dt);if(doB){probe(camera,sTrain);this.pb=1}
    renderer.setRenderTarget(keep);renderer.shadowMap.autoUpdate=sh;U.uRefl.value=A.texture;U.uProbe.value=B.texture;U.uReflOn.value=this.ok?1:0;U.uProbeOn.value=1}}}

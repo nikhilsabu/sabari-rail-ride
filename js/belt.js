@@ -33,7 +33,7 @@ export function buildBelt(scene,world,opt){
  const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),p=V(),sc=V(),col=new THREE.Color(),o={},pools=[];
  let seed=0;
  for(const [name,list] of Object.entries(GROUPS))for(const [n,parts,d0,sprd,s0,s1] of list){seed++;
-  const I=parts.map(([g,mat,leaf,lite])=>{const i=new THREE.InstancedMesh(g,mat,n);i.castShadow=name==='trees'||name==='bushes'&&!!Q.bushShadow;i.receiveShadow=true;i.frustumCulled=false;if(leaf)i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);i.name=name;if(name==='grass')i.userData.nr=true;scene.add(i);if(lite){i.userData.nr=true;const l=new THREE.InstancedMesh(lite,mat,1);l.count=n;l.frustumCulled=false;l.userData.refl=name==='trees'?2:1;scene.add(l);i.userData.lite=l}return i});
+  const I=parts.map(([g,mat,leaf,lite])=>{const i=new THREE.InstancedMesh(g,mat,n);i.castShadow=name==='trees'||name==='bushes'&&!!Q.bushShadow;i.receiveShadow=true;i.frustumCulled=false;if(leaf)i.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);i.name=name;if(name==='grass'||Q.lite&&name==='bushes')i.userData.nr=true;scene.add(i);if(lite){i.userData.nr=true;const l=new THREE.InstancedMesh(lite,mat,1);l.count=n;l.frustumCulled=false;l.userData.refl=name==='trees'?2:1;scene.add(l);i.userData.lite=l}return i});
   pools.push({name,n,I,src:{m:new Float32Array(n*16),c:new Float32Array(n*3).fill(1),n},d0,sprd,s0,s1,seed,at:new Int32Array(n).fill(-1e9),step:RANGE/n})}
  const ground=(x,z,i)=>{const h=world.heightAt(x,z);if(h!==null)return h;return land(x,z,R.nearAt(x,z),o)};
  function plant(P,slot,j){const r=rng(P.seed*100003+slot*31);let s=(slot+r())*P.step;if(s<4)s=8-s;if(s>LEN-10)s=2*(LEN-10)-s;

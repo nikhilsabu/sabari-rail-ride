@@ -22,3 +22,6 @@ export const tooSlow=()=>{if(pick==='auto')write('sabari-slow','1')};
 // the choice changes what gets built, so the page starts again where the train was
 export function choose(n,s){write('sabari-at',String(Math.round(s)));try{localStorage.removeItem('sabari-slow')}catch{}if(!write(KEY,n)||fromHash)location.hash='quality-'+n;location.reload()}
 export const resumeAt=()=>{const v=+read('sabari-at');try{localStorage.removeItem('sabari-at')}catch{}return v>0?v:0};
+
+export const tuned=(soft,stage)=>write('sabari-tune',JSON.stringify({n:name,soft,stage}));
+export const lastTune=()=>{try{const t=JSON.parse(read('sabari-tune'));return t&&t.n===name&&t.soft>0&&t.stage>=0?t:null}catch{return null}};

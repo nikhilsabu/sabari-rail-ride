@@ -144,7 +144,14 @@ export function buildTrain(scene){
  const bogC=merge([...mirror(s=>[box(.15,.24,3.5,s*1.02,.66,0),box(.19,.16,1.1,s*1.02,.56,0),...[-1,1].flatMap(e=>[box(.26,.34,.34,s*1.06,.46,e*1.28),...spring(s*1.06,.76,e*1.28-.0,.22)]),...spring(s*1.02,.79,.24,.18),...spring(s*1.02,.79,-.24,.18),box(.07,.42,.14,s*1.14,.62,.72),box(.07,.42,.14,s*1.14,.62,-.72),cyl(.05,.9,s*1.15,.80,.0)]),box(2,.2,.5,0,.68,0),box(1.7,.1,.1,0,.5,.62),box(1.7,.1,.1,0,.5,-.62)]);
  const bogL=merge([...mirror(s=>[box(.17,.30,4.7,s*1.05,.66,0),...[-1.85,0,1.85].flatMap(z=>[box(.28,.4,.4,s*1.1,.52,z),...spring(s*1.1,.76,z+.32,.12),...spring(s*1.1,.76,z-.32,.12)]),box(.08,.5,.16,s*1.2,.6,.95),box(.08,.5,.16,s*1.2,.6,-.95),box(.12,.2,.5,s*1.2,.73,1.4)]),box(2,.24,.7,0,.68,.92),box(2,.24,.7,0,.68,-.92)]);
  const wg=merge([...mirror(s=>[cyl(.45,.125,s*.806,0,0,'x',48),cyl(.478,.024,s*.744,0,0,'x',48),cyl(.17,.15,s*.83,0,0,'x',18),new THREE.TorusGeometry(.385,.028,8,40).rotateY(Math.PI/2).translate(s*.862,0,0)]),cyl(.08,1.5,0,0,0,'x',12),...[-.35,.35].map(x=>cyl(.32,.05,x,0,0,'x',28)),...[0,1,2,3].flatMap(k=>[-.875,.875].map(x=>cyl(.035,.05,x,.26*Math.cos(k*1.57),.26*Math.sin(k*1.57),'x',8)))]);
- const nC=CARS.length-1,IC=new THREE.InstancedMesh(bogC,dark,nC*2),IL=new THREE.InstancedMesh(bogL,dark,2),IW=new THREE.InstancedMesh(wg,steel,nC*4+6);for(const q of[IC,IL,IW]){q.castShadow=q.receiveShadow=true;q.frustumCulled=false;scene.add(q)}
+ // Every bogie and wheelset has a full model for close views and a plain one with the same outline. The plain one also
+ // stands in for it in shadows and reflections, where the springs and bolts could never be seen.
+ const bogC2=merge([...mirror(s=>[box(.17,.26,3.5,s*1.04,.65,0),...[-1,0,1].map(e=>box(.24,.42,.4,s*1.06,.60,e*1.24))]),box(2,.2,.5,0,.68,0)]),bogL2=merge([...mirror(s=>[box(.19,.32,4.7,s*1.07,.65,0),...[-1.85,0,1.85].map(z=>box(.28,.46,.7,s*1.1,.58,z))]),box(2,.24,2.2,0,.68,0)]),
+  wg2=merge([...mirror(s=>[cyl(.45,.13,s*.806,0,0,'x',20),cyl(.478,.024,s*.744,0,0,'x',20)]),cyl(.08,1.5,0,0,0,'x',6)]);
+ const gear=(G,G2,mm,n)=>{const src=new Float32Array(n*16),full=new THREE.InstancedMesh(G,mm,n),lo=new THREE.InstancedMesh(G2,mm,n);let far=0,near=0;for(const q of[full,lo]){q.receiveShadow=true;q.frustumCulled=false;q.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(q)}
+  full.userData.nr=true;lo.castShadow=true;full.onBeforeRender=()=>{full.count=near};lo.onBeforeRender=(r,sc,cam)=>{lo.count=cam.layers.mask&1?far:n};lo.onBeforeShadow=()=>{lo.count=n};
+  return{full,lo,setMatrixAt(i,m){m.toArray(src,i*16)},sort(c,D){const F=full.instanceMatrix.array,L=lo.instanceMatrix.array,put=(A,j,i)=>{for(let t=0;t<16;t++)A[j*16+t]=src[i*16+t]};near=far=0;let b=n;for(let i=0;i<n;i++){const x=src[i*16+12]-c.x,y=src[i*16+13]-c.y,z=src[i*16+14]-c.z;if(x*x+y*y+z*z<D*D){put(F,near++,i);put(L,--b,i)}else put(L,far++,i)}full.instanceMatrix.needsUpdate=lo.instanceMatrix.needsUpdate=true}}};
+ const nC=CARS.length-1,IC=gear(bogC,bogC2,dark,nC*2),IL=gear(bogL,bogL2,dark,2),IW=gear(wg,wg2,steel,nC*4+6);
 // ---- couplers: each half pivots on its own vehicle and points at its partner; bellows are rigid hoops spread between the two ends
  const PIV=.95,YC=.98,half=PIV+GAP/2,cg=merge([box(.17,.17,half-.12,0,0,-(half-.12)/2),box(.30,.32,.24,.02,0,-half+.09),box(.12,.30,.17,-.12,0,-half-.06),cyl(.05,.36,-.1,0,-half-.05,'y',10),box(.42,.3,.12,0,0,-.55)]),
   IK=new THREE.InstancedMesh(cg,dark,12),NH=7,hg=merge([box(.15,2.22,.055,-.62,2.17,0),box(.15,2.22,.055,.62,2.17,0),box(1.39,.15,.055,0,3.32,0),box(1.39,.08,.055,0,1.08,0)]),IH=new THREE.InstancedMesh(hg,rub,NH*5);
@@ -154,7 +161,7 @@ export function buildTrain(scene){
  const spot=new THREE.SpotLight('#ffe9c4',0,260,.36,.7,1.4);spot.target=new THREE.Object3D();scene.add(spot,spot.target);
  const axles=CARS.flatMap(C=>[1,-1].flatMap(e=>(C.loco?[-1.85,0,1.85]:[-1.28,1.28]).map(w=>C.c-e*C.B-w)));
  eL.emissive.set('#fff');eL.emissiveMap=eL.map;eL.emissiveIntensity=0;lamps.end=eL;lamps.head=head;lamps.tail=tail;
-return{cons:CARS,dyn,axles,axleS,solid:[...groups,IC,IL,IW,IK,IH],glass:glassU,lamps,cars:groups,spot,wheels:IW,leaves,lobbies,
+return{cons:CARS,dyn,axles,axleS,solid:[...groups,IC.lo,IL.lo,IW.lo,IK,IH],glass:glassU,lamps,cars:groups,spot,wheels:IW,detail(eye,D){for(const q of[IC,IL,IW])q.sort(eye,D)},leaves,lobbies,
   // 0 shut, 1 open. `skip` is the coach the camera sits in, which has its own lobby
   doors(k,skip=-1){doorAt=k;U.uDoor.value=k;leaves.visible=k>0;lobbies.forEach((q,i)=>{if(q)q.visible=k>0&&i!==skip});if(!k)return;const e=k*k*(3-2*k)*1.42;let n=0;CARS.forEach((C,i)=>{if(C.loco)return;for(const s of[-1,1]){rot.makeRotationY(s>0?Math.PI-e:e).setPosition(-1.575,0,s*(DZ+DW/2));leaves.setMatrixAt(n++,m.multiplyMatrices(groups[i].matrix,rot))}});leaves.instanceMatrix.needsUpdate=true},
   // draws the train exactly where the simulation has put it
@@ -173,5 +180,5 @@ return{cons:CARS,dyn,axles,axleS,solid:[...groups,IC,IL,IW,IK,IH],glass:glassU,l
   let k=0,h=0;for(let i=0;i<CARS.length-1;i++){const A=groups[i].matrix,D=groups[i+1].matrix;p1.set(0,YC,CARS[i].L/2-PIV).applyMatrix4(A);p2.set(0,YC,-CARS[i+1].L/2+PIV).applyMatrix4(D);
    basis(p2,p1,m).setPosition(p1);IK.setMatrixAt(k++,m);basis(p1,p2,m).setPosition(p2);IK.setMatrixAt(k++,m);
    if(i>0){q1.setFromRotationMatrix(A);q2.setFromRotationMatrix(D);p1.set(0,0,CARS[i].L/2+.03).applyMatrix4(A);p2.set(0,0,-CARS[i+1].L/2-.03).applyMatrix4(D);for(let j=0;j<NH;j++){const t=j/(NH-1);qa.slerpQuaternions(q1,q2,t);a.lerpVectors(p1,p2,t);const u=j%2?.955:1;sc.set(u,1,1);m.compose(a,qa,sc);IH.setMatrixAt(h++,m)}}}
-  for(const o of[IC,IL,IW,IK,IH])o.instanceMatrix.needsUpdate=true;
+  for(const o of[IK,IH])o.instanceMatrix.needsUpdate=true;
   spot.position.set(0,3.3,-LL/2-.7).applyMatrix4(groups[0].matrix);spot.target.position.set(0,.2,-LL/2-85).applyMatrix4(groups[0].matrix);s=dyn.front;rail(s+85,0,.4,p1);spot.target.position.lerp(p1,.35)}}}

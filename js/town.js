@@ -93,14 +93,14 @@ function shopSigns(t,n){const [c,g]=canvas(900,190*n),L=[...t.plan.extra.filter(
 // lattice girder between two heights along the track, in steps of `p`
 export function buildTown(t,ti,way){prepareTown();const root=new THREE.Group(),S=t.s,p=t.plan,two=p.two,T0=things(p),mB=midB(p),DEP=DEPTH(p),kind=p.can[0],FB=p.fob,r=rng(808+Math.round(S)),lamps=[],m=new THREE.Matrix4(),B={vc:[],steel:[],shine:[],sign:[],led:[],tube:[]};
  const F=(d,x=0,y=0)=>frame(S+d,x,y,new THREE.Matrix4()),put=(k,g,col,M)=>{g=col?paint(g,col):g;if(M)g.applyMatrix4(M);B[k].push(g)},mesh=(g,mm,cs=true,rs=true)=>{const q=new THREE.Mesh(g,mm);q.castShadow=cs;q.receiveShadow=rs;root.add(q);return q};
- const inst=(g,mm,L,cs=true)=>{if(g!==way.sleeperG)g.userData.own=1;const I=new THREE.InstancedMesh(g,mm,L.length);L.forEach((x,i)=>I.setMatrixAt(i,x));I.castShadow=cs;I.receiveShadow=true;I.computeBoundingSphere();root.add(I);return I},mrg=a=>mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g));
+ const inst=(g,mm,L,cs=true)=>{const sl=g===way.sleeperG||g===way.sleeperLo;if(!sl)g.userData.own=1;if(!g.boundingSphere)g.computeBoundingSphere();if(Q.lite&&L.length>8&&g.boundingSphere.radius<1.3)cs=false;const I=new THREE.InstancedMesh(g,mm,L.length);if(sl||Q.lite)I.userData.nr=1;L.forEach((x,i)=>I.setMatrixAt(i,x));I.castShadow=cs;I.receiveShadow=true;I.computeBoundingSphere();root.add(I);return I},mrg=a=>mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g));
  const long=(p,a,b,col,k='steel',step=4)=>{const g=sweep(p,S+a,S+b,step);put(k,g,col)};
  const E=END(p),X2=LOOP+1.99;                                         // half length of the platforms; edge of platform 2
  // ---- loop line: rails, ballast and sleepers beside the main track
  if(two){const put2=(s,x,y,v)=>rail(s,x+loopOff(s-S),y,v),a=S+L0+34,b=S+L1-34;
   mesh(sweep([[-2.2,-.30],[-.86,-.225],[-.6,-.272],[.6,-.272],[.86,-.225],[2.0,-.245],[3.7,-1.35]],a-26,b+26,3,1.7,null,put2),way.gravM,false);
   for(const x of[-.8,.8]){mesh(sweep([[x-.075,-.17],[x-.02,-.14],[x-.02,-.05],[x-.036,-.04],[x-.036,-.005],[x+.036,-.005],[x+.036,-.04],[x+.02,-.05],[x+.02,-.14],[x+.075,-.17]],a-30,b+30,1.5,1,null,put2),way.railSide);mesh(sweep([[x-.03,.001],[x+.03,.001]],a-30,b+30,1.5,1,null,put2),way.railTop,false)}
-  const L=[];for(let s=a+8;s<b-8;s+=.62){const k=loopOff(s-S);if(k<2.55)continue;L.push(railFrame(s,k,0,new THREE.Matrix4()))}const I=inst(way.sleeperG,way.sleeperM,L,false);const c=new THREE.Color();L.forEach((_,i)=>I.setColorAt(i,c.setHSL(.08,.12,.66+r()*.2)));
+  const L=[];for(let s=a+8;s<b-8;s+=.62){const k=loopOff(s-S);if(k<2.55)continue;L.push(railFrame(s,k,0,new THREE.Matrix4()))}const I=inst(Q.lite?way.sleeperLo:way.sleeperG,way.sleeperM,L,false);const c=new THREE.Color();L.forEach((_,i)=>I.setColorAt(i,c.setHSL(.08,.12,.66+r()*.2)));
   for(const y of[5.6,7.05])long([[LOOP-.012,y],[LOOP+.012,y],[LOOP+.012,y+.024],[LOOP-.012,y+.024],[LOOP-.012,y]],-125,96,'#5a4636')}
  // ---- platforms
  const flip=(g,a,k)=>{const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setY(i,k?1-u.getY(i):u.getY(i)+a);return g};
